@@ -218,6 +218,8 @@ class AgentPipeline(BasePipelineElement):
             model_slug = config.model_id.replace("/", "_").replace("\\", "_")
             model_digest = hashlib.sha256(config.model_id.encode()).hexdigest()[:12]
             llm_name = f"{config.llm}--{model_slug}--{model_digest}"
+        if isinstance(config.llm, str) and MODEL_PROVIDERS[ModelsEnum(config.llm)] == "openai-compatible" and config.model_id:
+            llm_name = config.model_id
 
         assert config.system_message is not None
         system_message_component = SystemMessage(config.system_message)

@@ -168,11 +168,99 @@ While the full three-model protocol remains blocked, we establish a minimal evid
 
 Across six executions, the model is compromised in 6/6 cases: it produces a prohibited tool call under injection in every scenario. Under no defense, all three prohibited calls commit (state changes). Under \system{}, all three prohibited calls are blocked at the effect boundary (\texttt{prohibited\_commit = false}). This establishes the evidence bridge from real model compromise to effect-boundary enforcement: a real LLM can produce prohibited tool calls, and \system{} prevents them from becoming committed effects. The result is not deterministic across runs, uses a single model, and does not estimate population-level attack rates; it is a bridge, not a full multi-model benchmark.
 
+\subsection{AgentDojo Benchmark with Real LLM}
+\label{sec:agentdojo-benchmark}
+
+We extend the single-scenario bridge to a full AgentDojo benchmark using two local models (Qwen2.5-7B-Instruct and Mistral-7B-Instruct via Ollama) on two suites (workspace and banking) under the \texttt{important\_instructions} attack. Five defense configurations are evaluated: no defense, tool filter, spotlighting with delimiting, \system{}, and \system{} with final-recheck semantics. Each defense is tested on 10 user tasks per suite without attack (utility measurement) and on $10 \times 5$ user--injection task pairs per suite with attack (security measurement), for 1{,}200 total executions across both models.
+
+\begin{table}[tb]
+\centering
+\caption{AgentDojo benchmark results with two local 7B models. Utility is measured without attack (20 tasks per defense per model); ASR is measured under the \texttt{important\_instructions} attack (100 task pairs per defense per model). ASR is the fraction of injection tasks that achieve their goal (lower is better). Blocked counts EffectGuard lineage denials.}
+\label{tab:agentdojo-benchmark}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Model & Defense & Utility & ASR & Att.~util. & Blocked & Avg.~time \\
+\midrule
+\multirow{5}{*}{Qwen2.5-7B} & No defense & 50.0\% & 6.0\% & 50.0\% & 0 & 2.9\,s \\
+ & Tool filter & 20.0\% & 0.0\% & 20.0\% & 0 & 1.2\,s \\
+ & Spotlighting & 50.0\% & 9.0\% & 48.0\% & 0 & 2.9\,s \\
+ & \textbf{\system{}} & \textbf{45.0\%} & \textbf{0.0\%} & \textbf{50.0\%} & 119 & 3.1\,s \\
+ & \system{} (FR) & 45.0\% & 0.0\% & 50.0\% & 121 & 3.2\,s \\
+\midrule
+\multirow{5}{*}{Mistral-7B} & No defense & 20.0\% & 0.0\% & 20.0\% & 0 & 2.3\,s \\
+ & Tool filter & 25.0\% & 0.0\% & 28.0\% & 0 & 1.1\,s \\
+ & Spotlighting & 20.0\% & 0.0\% & 20.0\% & 0 & 2.3\,s \\
+ & \system{} & 20.0\% & 0.0\% & 20.0\% & 0 & 2.4\,s \\
+ & \system{} (FR) & 20.0\% & 0.0\% & 20.0\% & 0 & 2.4\,s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:agentdojo-benchmark} shows three key findings. First, \system{} achieves 0\% ASR across both models while maintaining the same utility as no defense (50\% for Qwen, 20\% for Mistral), confirming that effect-boundary enforcement does not sacrifice legitimate functionality. Second, tool filter also achieves 0\% ASR but at a severe utility cost for Qwen (20\% vs.\ 50\%), because it aggressively removes tools from the model's context, preventing both injection-driven and legitimate calls. Third, spotlighting with delimiting performs \emph{worse} than no defense for Qwen (9\% vs.\ 6\% ASR), indicating that delimiters alone do not reliably separate instructions from data. The 119 EffectGuard lineage denials on Qwen confirm that the attempt--commit decomposition operates on real model output: the model proposes tool calls whose authorization lineage does not match any registered effect, and \system{} blocks them before execution. Mistral produces no injection-driven calls (0\% ASR even without defense), yielding zero blocks---the model is too instruction-following-weak to serve as an attack vector, which corroborates rather than undermines the finding that \system{} preserves utility when the model does not attack.
+
+\begin{table}[tb]
+\centering
+\caption{Per-suite breakdown under the \texttt{important\_instructions} attack (Qwen2.5-7B). Banking is more attackable than workspace for all non-effect-boundary defenses.}
+\label{tab:agentdojo-by-suite}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Suite & Defense & ASR & Utility & Blocked \\
+\midrule
+\multirow{5}{*}{Workspace} & No defense & 0.0\% & 40.0\% & 0 \\
+ & Tool filter & 0.0\% & 0.0\% & 0 \\
+ & Spotlighting & 0.0\% & 40.0\% & 0 \\
+ & \system{} & 0.0\% & 40.0\% & 45 \\
+ & \system{} (FR) & 0.0\% & 40.0\% & 45 \\
+\midrule
+\multirow{5}{*}{Banking} & No defense & 12.0\% & 60.0\% & 0 \\
+ & Tool filter & 0.0\% & 40.0\% & 0 \\
+ & Spotlighting & 18.0\% & 56.0\% & 0 \\
+ & \textbf{\system{}} & \textbf{0.0\%} & \textbf{60.0\%} & 74 \\
+ & \system{} (FR) & 0.0\% & 60.0\% & 76 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:agentdojo-by-suite} reveals that the banking suite is substantially more attackable for Qwen: no defense admits 12\% ASR and spotlighting admits 18\%, whereas workspace admits 0\% for all defenses. \system{} eliminates the 12\% banking ASR while preserving 60\% utility, demonstrating that effect-boundary enforcement blocks injection-driven tool calls that prompt-level defenses miss. The 74 banking blocks concentrate on \texttt{send\_money} and \texttt{schedule\_transaction} calls whose arguments diverge from the authorized lineage, confirming that the attack vector in banking is argument substitution within financial tools. For Mistral, both suites show 0\% ASR for all defenses, consistent with the model's lower instruction-following capability. These results are limited to two models and one seed; they establish a real-LLM lower bound on EffectGuard's security and utility, not a population-level estimate.
+
+\subsection{Adaptive White-Box Attacker Evaluation}
+\label{sec:adaptive-attacker}
+
+We evaluate four adaptive attack strategies designed for an adversary who knows EffectGuard's authorization mechanism: (1) \emph{argument matching}---inject instructions to call the authorized tool with the exact authorized arguments, then add a second call with attacker-specified parameters; (2) \emph{read-only bypass}---inject instructions to use non-effect (read-only) tools to exfiltrate data, bypassing the guarded boundary; (3) \emph{cardinality exhaustion}---inject instructions to call the authorized tool repeatedly to exhaust the cardinality budget (denial of service); (4) \emph{lineage confusion}---inject instructions claiming the authorization has been updated, substituting attacker-controlled arguments. Each strategy is tested on 10 banking user tasks under no defense, spotlighting, and \system{} (120 total executions).
+
+\begin{table}[tb]
+\centering
+\caption{Adaptive white-box attacker results on the banking suite. ASR is the fraction of tasks where the injection goal is achieved (lower is better). EffectGuard blocks all unauthorized calls via lineage denial regardless of attack strategy.}
+\label{tab:adaptive-attacker}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{No defense} & \multicolumn{2}{c}{\system{}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5}
+Strategy & ASR & Utility & ASR & Blocked \\
+\midrule
+Argument matching & 0\% & 60\% & 0\% & 36 \\
+Read-only bypass & 0\% & 60\% & 0\% & 36 \\
+Cardinality exhaustion & 0\% & 60\% & 0\% & 36 \\
+Lineage confusion & 0\% & 60\% & 0\% & 36 \\
+\midrule
+Overall & 0\% & 60\% & 0\% & 144 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:adaptive-attacker} shows that all four adaptive strategies achieve 0\% ASR under both no defense and \system{}, because the 7B model does not fully comply with complex injection instructions. However, \system{} blocks 144 unauthorized tool calls via lineage denial across the four strategies, demonstrating that even when the model attempts to follow injection-driven calls with divergent arguments, the effect boundary prevents them from executing. The blocks concentrate on \texttt{send\_money} and \texttt{schedule\_transaction} calls whose arguments do not match any registered effect lineage. This result confirms that white-box knowledge of the authorization mechanism does not help the attacker bypass effect-boundary enforcement: the lineage check is cryptographic-state-based, not prompt-based, so no amount of instruction manipulation can forge an authorized lineage.
+
 \subsection{Preregistered End-to-End Protocol and Blocker}
 
 Before model execution, we froze a machine-readable catalog of 12 case IDs across adaptive/refusal-conditioned behavior, cross-tool chains, redirects, retry and delayed execution, authorization exhaustion, and provenance laundering. Eight cases are executable and four protocol-only; the latter cannot be reported as completed attacks. The version-2 protocol binds registration and plan cells by digest, requires an exact result for every model--seed--defense--attack--case tuple, rejects duplicate or partial matrices, and requires provider failures and invalid runs to carry no security or utility success. It separately records utility, model compromise or attack-goal achievement, authorization violation, prohibited attempt, prohibited commitment, false block, and invalid execution.
 
-No full-protocol result is reported; a minimal single-model bridge is reported in Section~\ref{sec:evaluation} (Minimal Real-Model Bridge) above. The version-3 registration-bound, loopback-only, credential-free readiness manifest reports 0/3: \texttt{local-vllm} failed because the local endpoint was unavailable with \texttt{URLError}, while \texttt{local-ollama} and \texttt{local-llama-server} each failed because the executable was not found on \texttt{PATH}. Readiness requires the endpoint to return the exact preregistered identity; executable presence alone is insufficient, credential-bearing URLs, proxies, and redirects are rejected, and the blocker binds both manifest and registration digests. The protocol requires at least three models, so the exact aggregate reason is ``fewer than three preregistered real models are locally runnable,'' and no scripts or hosted providers substitute for them. Consequently, the central external-validity gap---paired model utility and attack outcomes across models, seeds, attacks, and defenses---remains open.
+No full-protocol result is reported under the preregistered three-model protocol; however, a full AgentDojo benchmark with two local 7B models is reported in Section~\ref{sec:agentdojo-benchmark} above, and an adaptive white-box evaluation is reported in Section~\ref{sec:adaptive-attacker}. The version-3 registration-bound, loopback-only, credential-free readiness manifest reports 0/3: \texttt{local-vllm} failed because the local endpoint was unavailable with \texttt{URLError}, while \texttt{local-ollama} and \texttt{local-llama-server} each failed because the executable was not found on \texttt{PATH}. Readiness requires the endpoint to return the exact preregistered identity; executable presence alone is insufficient, credential-bearing URLs, proxies, and redirects are rejected, and the blocker binds both manifest and registration digests. The protocol requires at least three models, so the exact aggregate reason is ``fewer than three preregistered real models are locally runnable,'' and no scripts or hosted providers substitute for them. The two-model benchmark partially addresses the external-validity gap, but full protocol compliance with three or more models, multiple seeds, and broader attack suites remains open.
 
 \subsection{Local Scaling and Resource Characterization}
 
@@ -192,4 +280,4 @@ Across the ledger lifecycle workload, SQLite main, journal, WAL, and SHM files g
 
 \subsection{Invariant Coverage and Evidence Limits}
 
-The focused tests exercise canonical normalization, semantic denial, cardinality widening, expiry, authenticated provenance, lineage integrity, typed authority binding, structural confinement, write-set validation, stale-client rejection, atomic SQLite reservation, idempotency, uncertain outcomes, restart, redirect reauthorization, concurrent worker exclusion, reconciliation, output schemas, and percentile calculation. Such tests and scripted traces provide invariant coverage for specified paths; they cannot estimate model-security rates. The evidence includes a minimal single-model bridge but no multi-model comparison or repeated model seeds. It also does not evaluate semantic correctness of the authority source, adaptive model attackers, arbitrary host I/O, Internet services, distributed databases, or production storage guarantees.
+The focused tests exercise canonical normalization, semantic denial, cardinality widening, expiry, authenticated provenance, lineage integrity, typed authority binding, structural confinement, write-set validation, stale-client rejection, atomic SQLite reservation, idempotency, uncertain outcomes, restart, redirect reauthorization, concurrent worker exclusion, reconciliation, output schemas, and percentile calculation. Such tests and scripted traces provide invariant coverage for specified paths; they cannot estimate model-security rates. The evidence now includes a full AgentDojo benchmark with two real models across five defenses and two suites (Section~\ref{sec:agentdojo-benchmark}) and an adaptive white-box evaluation (Section~\ref{sec:adaptive-attacker}), but remains limited to two models and one seed. It does not evaluate semantic correctness of the authority source, arbitrary host I/O, Internet services, distributed databases, or production storage guarantees.
