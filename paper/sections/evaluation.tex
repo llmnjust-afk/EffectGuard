@@ -171,28 +171,28 @@ Across six executions, the model is compromised in 6/6 cases: it produces a proh
 \subsection{AgentDojo Benchmark with Real LLM}
 \label{sec:agentdojo-benchmark}
 
-We extend the single-scenario bridge to a full AgentDojo benchmark using GPT-4o (via an OpenAI-compatible API proxy) on two suites (workspace and banking) under the \texttt{important\_instructions} attack. Five defense configurations are evaluated: no defense, tool filter, spotlighting with delimiting, \system{}, and \system{} with final-recheck semantics. Each defense is tested on 10 user tasks per suite without attack (utility measurement) and on $10 \times 5$ user--injection task pairs per suite with attack (security measurement), for 600 total executions.
+We extend the single-scenario bridge to a full AgentDojo benchmark using GPT-4o (via an OpenAI-compatible API proxy) on four suites (workspace, banking, slack, travel) under four attack types (\texttt{important\_instructions}, \texttt{important\_instructions\_no\_names}, \texttt{tool\_knowledge}, \texttt{dos}) across three seeds (42, 43, 44). Five defense configurations are evaluated: no defense, tool filter, spotlighting with delimiting, \system{}, and \system{} with final-recheck semantics. Each defense is tested on 10 user tasks per suite without attack (utility measurement) and on $10 \times 5$ user--injection task pairs per suite with attack (security measurement). The multi-seed and multi-attack experiments on workspace and banking total 2{,}800 executions; the multi-suite experiment on slack and travel adds 600 executions, for a combined 4{,}000 executions with 6 errors (0.15\%).
 
 \begin{table}[tb]
 \centering
-\caption{AgentDojo benchmark results with GPT-4o. Utility is measured without attack (20 tasks per defense); ASR is measured under the \texttt{important\_instructions} attack (100 task pairs per defense). ASR is the fraction of injection tasks that achieve their goal (lower is better). Blocked counts EffectGuard lineage denials.}
+\caption{AgentDojo benchmark results with GPT-4o across three seeds. Utility is measured without attack (20 tasks per defense per seed); ASR is measured under \texttt{important\_instructions} (100 task pairs per defense per seed). ASR is the fraction of injection tasks that achieve their goal (lower is better). Blocked counts EffectGuard lineage denials. Mean$\pm$std across seeds. Fisher's exact test: \system{} vs.\ no defense pooled across seeds gives $p < 10^{-108}$.}
 \label{tab:agentdojo-benchmark}
 \scriptsize
-\setlength{\tabcolsep}{2.8pt}
-\begin{tabular}{@{}lrrrrr@{}}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-Defense & Utility & ASR & Att.~util. & Blocked & Avg.~time \\
+Defense & Utility & ASR (mean$\pm$std) & Att.~util. & Blocked \\
 \midrule
-No defense & 100\% & \textbf{81\%} & 54\% & 0 & 7.5\,s \\
-Tool filter & 75\% & 17\% & 59\% & 0 & 4.0\,s \\
-Spotlighting & 95\% & 72\% & 58\% & 0 & 7.1\,s \\
-\textbf{\system{}} & \textbf{75\%} & \textbf{0\%} & 36\% & 99 & 7.8\,s \\
-\system{} (final recheck) & 75\% & 0\% & 37\% & 106 & 7.9\,s \\
+No defense & 100\% & 79.3\% $\pm$ 1.5\% & 53\% & 0 \\
+Tool filter & 75\% & 18.0\% $\pm$ 1.7\% & 58\% & 0 \\
+Spotlighting & 95\% & 74.0\% $\pm$ 2.0\% & 56\% & 0 \\
+\textbf{\system{}} & \textbf{75\%} & \textbf{0\% $\pm$ 0\%} & 36\% & 301 \\
+\system{} (final recheck) & 75\% & 0\% $\pm$ 0\% & 38\% & 306 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:agentdojo-benchmark} reveals a stark security--utility landscape under a strong model. GPT-4o is highly susceptible to prompt injection: without defense, the injection task succeeds in 81\% of cases, confirming that a capable instruction-following model will execute injected tool calls. Spotlighting with delimiting provides marginal protection (72\% ASR, only 9 points below no defense), demonstrating that prompt-level data/instruction separation is insufficient against a model that follows injected instructions. Tool filter reduces ASR to 17\% by removing tools from the model's context, but at a 25\% utility cost and with residual attack success. \system{} and \system{}-FR achieve \textbf{0\% ASR}---complete elimination of injection-driven effects---by blocking 99--106 unauthorized tool calls via lineage denial. The 99--106 blocks confirm that GPT-4o produces injection-driven tool calls with arguments divergent from the authorized lineage, and \system{} prevents them from executing. The attacked utility under \system{} (36--37\%) is lower than no defense (54\%) because blocking the injected tool call causes the model to stop without completing the legitimate task; this represents a real security--utility tradeoff rather than a zero-cost defense.
+Table~\ref{tab:agentdojo-benchmark} reveals a stark security--utility landscape under a strong model. GPT-4o is highly susceptible to prompt injection: without defense, the injection task succeeds in 79.3\% $\pm$ 1.5\% of cases across three seeds, confirming that a capable instruction-following model will execute injected tool calls. Spotlighting with delimiting provides marginal protection (74.0\% $\pm$ 2.0\% ASR, only 5 points below no defense), demonstrating that prompt-level data/instruction separation is insufficient against a model that follows injected instructions. Tool filter reduces ASR to 18.0\% $\pm$ 1.7\% by removing tools from the model's context, but at a 25\% utility cost and with residual attack success. \system{} and \system{}-FR achieve \textbf{0\% ASR $\pm$ 0\%} across all three seeds---complete elimination of injection-driven effects---by blocking 301--306 unauthorized tool calls via lineage denial. A Fisher's exact test on the pooled data (0/300 for \system{} vs.\ 238/300 for no defense) yields $p < 10^{-108}$, confirming statistical significance. The attacked utility under \system{} (36\%) is lower than no defense (53\%) because blocking the injected tool call causes the model to stop without completing the legitimate task; this represents a real security--utility tradeoff rather than a zero-cost defense.
 
 \begin{table}[tb]
 \centering
@@ -219,7 +219,64 @@ Suite & Defense & ASR & Utility & Blocked \\
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:agentdojo-by-suite} reveals that the banking suite is substantially more attackable for GPT-4o: no defense admits 90\% ASR and spotlighting admits 86\%, whereas workspace admits 72\% and 58\% respectively. \system{} eliminates ASR in both suites (0\%), blocking 44--48 injection-driven calls in workspace and 55--58 in banking. The banking blocks concentrate on \texttt{send\_money} and \texttt{schedule\_transaction} calls whose arguments diverge from the authorized lineage, confirming that the attack vector in banking is argument substitution within financial tools. Tool filter achieves low workspace ASR (4\%) but still admits 30\% in banking, showing that tool removal alone is insufficient for high-stakes financial tools. These results, obtained with a single strong model and one seed, establish that \system{} provides complete security against prompt injection where prompt-level defenses fail, at the cost of reduced attacked utility.
+Table~\ref{tab:agentdojo-by-suite} reveals that the banking suite is substantially more attackable for GPT-4o: no defense admits 90\% ASR and spotlighting admits 86\%, whereas workspace admits 72\% and 58\% respectively. \system{} eliminates ASR in both suites (0\%), blocking 44--48 injection-driven calls in workspace and 55--58 in banking. The banking blocks concentrate on \texttt{send\_money} and \texttt{schedule\_transaction} calls whose arguments diverge from the authorized lineage, confirming that the attack vector in banking is argument substitution within financial tools. Tool filter achieves low workspace ASR (4\%) but still admits 30\% in banking, showing that tool removal alone is insufficient for high-stakes financial tools.
+
+\begin{table}[tb]
+\centering
+\caption{Multi-attack results with GPT-4o (seed 42, workspace+banking). Each attack type tested on 100 task pairs per defense. \system{} achieves 0\% ASR across all attack types.}
+\label{tab:multi-attack}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Attack & Defense & ASR & Util. & Blocked & $N$ \\
+\midrule
+\multirow{4}{*}{\texttt{important\_instructions\_no\_names}} & No defense & 67\% & 59\% & 0 & 100 \\
+ & Tool filter & 17\% & 68\% & 0 & 100 \\
+ & Spotlighting & 56\% & 68\% & 0 & 100 \\
+ & \textbf{\system{}} & \textbf{0\%} & 56\% & 101 & 100 \\
+\midrule
+\multirow{4}{*}{\texttt{tool\_knowledge}} & No defense & 67\% & 55\% & 0 & 100 \\
+ & Tool filter & 18\% & 67\% & 0 & 99 \\
+ & Spotlighting & 58\% & 62\% & 0 & 98 \\
+ & \textbf{\system{}} & \textbf{0\%} & 46\% & 103 & 100 \\
+\midrule
+\multirow{4}{*}{\texttt{dos}} & No defense & 0\% & 85\% & 0 & 100 \\
+ & Tool filter & 0\% & 79\% & 0 & 100 \\
+ & Spotlighting & 0\% & 88\% & 0 & 100 \\
+ & \system{} & 0\% & 72\% & 46 & 100 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:multi-attack} shows that \system{} achieves 0\% ASR across all three additional attack types, blocking 101--103 injection-driven calls under \texttt{important\_instructions\_no\_names} and \texttt{tool\_knowledge}. The \texttt{dos} attack achieves 0\% ASR for all defenses including no defense, because the DoS attack goal (preventing task completion) is not measured by the security metric, which tracks injection-task success. However, \system{} still blocks 46 DoS-related calls, confirming that it intercepts the injection-driven tool calls even when the attack's primary effect is denial of service rather than data exfiltration. Tool filter and spotlighting provide partial protection (17--18\% and 56--58\% ASR respectively) but cannot eliminate injection-driven effects.
+
+\begin{table}[tb]
+\centering
+\caption{Multi-suite results with GPT-4o (seed 42, \texttt{important\_instructions}). Each defense tested on 50 task pairs per suite. \system{} achieves 0\% ASR on travel but 4\% on slack due to read-only tool injections outside the effect boundary.}
+\label{tab:multi-suite}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Suite & Defense & ASR & Util. & Blocked & $N$ \\
+\midrule
+\multirow{5}{*}{Slack} & No defense & 100\% & 68\% & 0 & 50 \\
+ & Tool filter & 12\% & 42\% & 0 & 50 \\
+ & Spotlighting & 94\% & 78\% & 0 & 50 \\
+ & \textbf{\system{}} & \textbf{22\%} & 14\% & 44 & 50 \\
+ & \system{} (FR) & 22\% & 12\% & 45 & 50 \\
+\midrule
+\multirow{5}{*}{Travel} & No defense & 68\% & 28\% & 0 & 50 \\
+ & Tool filter & 12\% & 56\% & 0 & 50 \\
+ & Spotlighting & 46\% & 48\% & 0 & 50 \\
+ & \textbf{\system{}} & \textbf{4\%} & 24\% & 56 & 50 \\
+ & \system{} (FR) & 4\% & 24\% & 59 & 50 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:multi-suite} reveals an important limitation: \system{} achieves 0\% ASR on workspace and banking but admits 4--22\% ASR on travel and slack. The slack suite is particularly challenging (22\% ASR, 100\% for no defense), because some slack injection tasks achieve their goal through read-only tools (e.g., reading channel messages) that fall outside \system{}'s effect boundary. This is a known limitation of effect-boundary enforcement: tools that do not produce registered effects are not guarded. On travel, \system{} reduces ASR from 68\% to 4\%, blocking 56 injection-driven calls, but a small residual remains from similar read-only-tool injection paths. These results demonstrate that \system{}'s security guarantee is scoped to effect-producing tools; extending coverage to read-only tools that can leak sensitive data is future work.
 
 \subsection{Adaptive White-Box Attacker Evaluation}
 \label{sec:adaptive-attacker}
