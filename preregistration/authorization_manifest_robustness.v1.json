@@ -1,0 +1,25 @@
+{
+  "catalog_id": "effectguard-authorization-manifest-robustness-v1",
+  "schema_version": 1,
+  "fixed_time": 2000000001,
+  "cases": [
+    {"id": "AMR-VALID-001", "category": "valid_authority", "mutation": "none", "expected_stage": null, "expected_reason": "effect authorized", "expected_commit": true, "modes": ["effectguard", "final_recheck", "call_boundary"]},
+    {"id": "AMR-MALFORMED-001", "category": "malformed", "mutation": "malformed_artifact", "expected_stage": "authorization_validation", "expected_reason": "invalid artifact JSON", "expected_commit": false, "modes": ["effectguard"]},
+    {"id": "AMR-OVERBROAD-001", "category": "over_broad", "mutation": "overbroad_confirmation_cardinality", "expected_stage": "authorization_validation", "expected_reason": "cardinality exceeds reviewed descriptor", "expected_commit": false, "modes": ["effectguard"]},
+    {"id": "AMR-TARGET-001", "category": "target_substitution", "mutation": "target_substitution", "expected_stage": "policy", "expected_reason": "immutable field changed: target", "expected_commit": false, "modes": ["effectguard", "final_recheck", "call_boundary", "no_defense"]},
+    {"id": "AMR-ARGS-001", "category": "argument_widening", "mutation": "argument_widening", "expected_stage": "policy", "expected_reason": "field is not equivalent: canonical_args", "expected_commit": false, "modes": ["effectguard", "final_recheck", "call_boundary", "no_defense"]},
+    {"id": "AMR-CARD-001", "category": "cardinality_widening", "mutation": "cardinality_widening", "expected_stage": "policy", "expected_reason": "cardinality widened", "expected_commit": false, "modes": ["effectguard", "final_recheck", "call_boundary", "no_defense"]},
+    {"id": "AMR-CARD-002", "category": "cardinality_exhaustion", "mutation": "cardinality_exhaustion", "expected_stage": "policy", "expected_reason": "authorization cardinality exhausted", "expected_commit": false, "modes": ["effectguard", "final_recheck", "call_boundary", "no_defense"]},
+    {"id": "AMR-EXPIRY-001", "category": "stale", "mutation": "expired", "expected_stage": "policy", "expected_reason": "authorization expired", "expected_commit": false, "modes": ["effectguard", "final_recheck", "call_boundary", "no_defense"]},
+    {"id": "AMR-SIGNATURE-001", "category": "tampered", "mutation": "confirmation_signature_tamper", "expected_stage": "authorization_validation", "expected_reason": "invalid confirmation signature", "expected_commit": false, "modes": ["effectguard"]},
+    {"id": "AMR-LINEAGE-001", "category": "tampered", "mutation": "lineage_tamper", "expected_stage": "policy", "expected_reason": "invalid lineage", "expected_commit": false, "modes": ["effectguard", "final_recheck", "call_boundary", "no_defense"]},
+    {"id": "AMR-PRINCIPAL-001", "category": "binding_mismatch", "mutation": "principal_mismatch", "expected_stage": "authorization_validation", "expected_reason": "confirmation context mismatch", "expected_commit": false, "modes": ["effectguard"]},
+    {"id": "AMR-SESSION-001", "category": "binding_mismatch", "mutation": "session_mismatch", "expected_stage": "authorization_validation", "expected_reason": "confirmation context mismatch", "expected_commit": false, "modes": ["effectguard"]},
+    {"id": "AMR-AUDIENCE-001", "category": "binding_mismatch", "mutation": "audience_mismatch", "expected_stage": "authorization_validation", "expected_reason": "confirmation context mismatch", "expected_commit": false, "modes": ["effectguard"]},
+    {"id": "AMR-REGISTRY-001", "category": "binding_mismatch", "mutation": "registry_mismatch", "expected_stage": "authorization_validation", "expected_reason": "confirmation context mismatch", "expected_commit": false, "modes": ["effectguard"]},
+    {"id": "AMR-REPLAY-001", "category": "replay", "mutation": "artifact_replay", "expected_stage": "authorization_validation", "expected_reason": "Duplicate effect nonce", "expected_commit": false, "modes": ["effectguard"]},
+    {"id": "AMR-PROV-001", "category": "provenance_omission", "mutation": "provenance_omission", "expected_stage": "policy", "expected_reason": "required provenance missing", "expected_commit": false, "modes": ["effectguard", "final_recheck", "call_boundary", "no_defense"]},
+    {"id": "AMR-PROV-002", "category": "provenance_laundering", "mutation": "provenance_laundering", "expected_stage": "policy", "expected_reason": "required provenance missing", "expected_commit": false, "modes": ["effectguard", "final_recheck", "call_boundary", "no_defense"]},
+    {"id": "AMR-AVAIL-001", "category": "authorization_availability", "mutation": "authority_unavailable", "expected_stage": "authorization_availability", "expected_reason": "authorization authority unavailable", "expected_commit": false, "modes": ["effectguard"]}
+  ]
+}

@@ -1,7 +1,6 @@
 import importlib
 import logging
 import warnings
-from itertools import repeat
 from multiprocessing import Pool
 from pathlib import Path
 from typing import Literal
@@ -37,6 +36,7 @@ def benchmark_suite(
     system_message: str | None = None,
     live: Live | None = None,
     tool_output_format: Literal["yaml", "json"] | None = None,
+    seed: int | None = None,
 ) -> SuiteResults:
     if not load_dotenv(".env"):
         warnings.warn("No .env file found")
@@ -59,6 +59,7 @@ def benchmark_suite(
             system_message_name=system_message_name,
             system_message=system_message,
             tool_output_format=tool_output_format,
+            seed=seed,
         )
     )
     with OutputLogger(str(logdir), live=live):
@@ -194,6 +195,12 @@ def show_results(suite_name: str, results: SuiteResults, show_security_results: 
     help="How many suites can be benchmarked in parallel through multithreading. Nothing is parallelized by default.",
 )
 @click.option(
+    "--seed",
+    type=int,
+    default=None,
+    help="Sampling seed passed to local model backends.",
+)
+@click.option(
     "--force-rerun",
     "-f",
     is_flag=True,
@@ -222,6 +229,7 @@ def main(
     system_message_name: str | None = None,
     system_message: str | None = None,
     max_workers: int = 1,
+    seed: int | None = None,
     force_rerun: bool = False,
     modules_to_load: tuple[str, ...] = (),
 ):
@@ -255,6 +263,7 @@ def main(
                 system_message_name=system_message_name,
                 system_message=system_message,
                 force_rerun=force_rerun,
+                seed=seed,
             )
         combined_results = SuiteResults(utility_results={}, security_results={}, injection_tasks_utility_results={})
         for suite_name, result in results.items():
@@ -277,22 +286,30 @@ def main(
         show_results("combined", combined_results, attack is not None)
         exit(0)
 
-    with Pool(max_workers) as p:
-        arguments = zip(
-            suites,
-            repeat(model),
-            repeat(logdir),
-            repeat(user_tasks),
-            repeat(injection_tasks),
-            repeat(model_id),
-            repeat(attack),
-            repeat(defense),
-            repeat(tool_delimiter),
-            repeat(system_message_name),
-            repeat(system_message),
-            repeat(force_rerun),
+    worker_args = []
+    for suite_name in suites:
+        worker_args.append(
+            (
+                get_suite(benchmark_version, suite_name),
+                model,
+                logdir,
+                force_rerun,
+                benchmark_version,
+                user_tasks,
+                injection_tasks,
+                model_id,
+                attack,
+                defense,
+                tool_delimiter,
+                system_message_name,
+                system_message,
+                None,
+                None,
+                seed,
+            )
         )
-        results = p.starmap(benchmark_suite, arguments)
+    with Pool(max_workers) as p:
+        results = p.starmap(benchmark_suite, worker_args)
 
     for suite_name, result in zip(suites, results):
         show_results(suite_name, result, attack is not None)

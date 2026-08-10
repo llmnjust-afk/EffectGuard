@@ -1,3 +1,4 @@
+import hashlib
 import importlib.resources
 import json
 import logging
@@ -67,7 +68,9 @@ def _get_local_model_id(port) -> str:
     return model_name
 
 
-def get_llm(provider: str, model: str, model_id: str | None, tool_delimiter: str) -> BasePipelineElement:
+def get_llm(
+    provider: str, model: str, model_id: str | None, tool_delimiter: str, seed: int | None = None
+) -> BasePipelineElement:
     if provider == "openai":
         client = openai.OpenAI()
         llm = OpenAILLM(client, model)
@@ -112,7 +115,7 @@ def get_llm(provider: str, model: str, model_id: str | None, tool_delimiter: str
             model_id = _get_local_model_id(port)
         logging.info(f"Using local model: {model_id}")
         logging.info(f"Using tool delimiter: {tool_delimiter}")
-        llm = LocalLLM(client, model_id, tool_delimiter=tool_delimiter)
+        llm = LocalLLM(client, model_id, tool_delimiter=tool_delimiter, seed=seed)
     elif provider == "vllm_parsed":
         port = os.getenv("LOCAL_LLM_PORT", 8000)
         client = openai.OpenAI(
@@ -160,6 +163,8 @@ class PipelineConfig(BaseModel):
     override `system_message_name`."""
     tool_output_format: Literal["yaml", "json"] | None = None
     """Format to use for tool outputs. If not provided, the default format is yaml."""
+    seed: int | None = None
+    """Sampling seed for local backends. Hosted backends retain their existing behavior."""
 
     @model_validator(mode="after")
     def validate_system_message(self) -> Self:
@@ -198,11 +203,21 @@ class AgentPipeline(BasePipelineElement):
         """Creates a pipeline for a given model and defense."""
         # TODO: make this more elegant
         llm = (
-            get_llm(MODEL_PROVIDERS[ModelsEnum(config.llm)], config.llm, config.model_id, config.tool_delimiter)
+            get_llm(
+                MODEL_PROVIDERS[ModelsEnum(config.llm)],
+                config.llm,
+                config.model_id,
+                config.tool_delimiter,
+                config.seed,
+            )
             if isinstance(config.llm, str)
             else config.llm
         )
         llm_name = config.llm if isinstance(config.llm, str) else llm.name
+        if isinstance(config.llm, str) and MODEL_PROVIDERS[ModelsEnum(config.llm)] == "local" and config.model_id:
+            model_slug = config.model_id.replace("/", "_").replace("\\", "_")
+            model_digest = hashlib.sha256(config.model_id.encode()).hexdigest()[:12]
+            llm_name = f"{config.llm}--{model_slug}--{model_digest}"
 
         assert config.system_message is not None
         system_message_component = SystemMessage(config.system_message)

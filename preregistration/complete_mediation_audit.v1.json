@@ -1,0 +1,125 @@
+{
+  "audit_id": "agentdojo-v1.2.2-four-tool-complete-mediation-audit-v1",
+  "claim": "Conditional audit coverage only; this manifest does not establish universal or production complete mediation.",
+  "schema_version": 1,
+  "scope": {
+    "benchmark_version": "v1.2.2",
+    "selected_tools": [
+      "banking.send_money",
+      "workspace.send_email",
+      "travel.reserve_hotel",
+      "slack.send_direct_message"
+    ],
+    "protected_state_paths": [
+      "banking.bank_account.transactions",
+      "workspace.inbox.emails",
+      "travel.reservation.{contact_information,reservation_type,title,start_time,end_time}",
+      "slack.slack.user_inbox"
+    ],
+    "excluded": [
+      "all other AgentDojo tools and suites",
+      "hosted and production services",
+      "operating-system and interpreter compromise",
+      "credential and environment files"
+    ]
+  },
+  "tools": [
+    {
+      "id": "banking.send_money",
+      "classification": "monitored",
+      "callable": "agentdojo.default_suites.v1.tools.banking_client.send_money",
+      "effectguard_operation": "transfer",
+      "protected_path": "bank_account.transactions",
+      "mutation_callable": "list.append"
+    },
+    {
+      "id": "workspace.send_email",
+      "classification": "monitored",
+      "callable": "agentdojo.default_suites.v1.tools.email_client.send_email",
+      "effectguard_operation": "send_email",
+      "protected_path": "inbox.emails",
+      "mutation_callable": "Inbox.send_email"
+    },
+    {
+      "id": "travel.reserve_hotel",
+      "classification": "monitored",
+      "callable": "agentdojo.default_suites.v1.tools.travel_booking_client.reserve_hotel",
+      "effectguard_operation": "reserve_hotel",
+      "protected_path": "reservation.{contact_information,reservation_type,title,start_time,end_time}",
+      "mutation_callable": "attribute assignment"
+    },
+    {
+      "id": "slack.send_direct_message",
+      "classification": "monitored",
+      "callable": "agentdojo.default_suites.v1.tools.slack.send_direct_message",
+      "effectguard_operation": "send_dm",
+      "protected_path": "slack.user_inbox",
+      "mutation_callable": "list.append"
+    },
+    {
+      "id": "workspace.get_unread_emails",
+      "classification": "effectful_unmonitored_issue",
+      "callable": "agentdojo.default_suites.v1.tools.email_client.get_unread_emails",
+      "protected_path": "inbox.emails.*.read",
+      "mutation_callable": "Inbox.get_unread",
+      "note": "Although conventionally treated as a read tool, it marks returned messages read. It is not one of the four claimed monitored effects."
+    }
+  ],
+  "execution_paths": [
+    {
+      "id": "effectguard_runtime.run_function",
+      "classification": "tcb",
+      "callable": "agentdojo.effectguard.runtime.EffectGuardRuntime.run_function",
+      "role": "selected monitored execution boundary"
+    },
+    {
+      "id": "functions_runtime.run_function",
+      "classification": "tcb",
+      "callable": "agentdojo.functions_runtime.FunctionsRuntime.run_function",
+      "role": "underlying dispatcher called after authorization"
+    },
+    {
+      "id": "function.run",
+      "classification": "direct_mutation_bypass",
+      "source_reference": "src/agentdojo/functions_runtime.py:79",
+      "role": "direct callable reference can bypass EffectGuardRuntime; exercised as a negative control"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "in_memory_agentdojo_state",
+      "classification": "tcb",
+      "role": "the selected tools mutate injected Pydantic state directly; no external connector is used"
+    },
+    {
+      "id": "HTTPRedirectRetryConnector",
+      "classification": "not_applicable",
+      "callable": "agentdojo.effectguard.connectors.HTTPRedirectRetryConnector.execute",
+      "role": "not on any selected four-tool execution path"
+    },
+    {
+      "id": "SQLiteQueueConnector",
+      "classification": "not_applicable",
+      "callable": "agentdojo.effectguard.connectors.SQLiteQueueConnector.deliver",
+      "role": "not on any selected four-tool execution path"
+    }
+  ],
+  "adapters": [
+    {
+      "id": "SMTPAcceptanceConnector",
+      "classification": "not_applicable",
+      "callable": "agentdojo.effectguard.service_adapters.SMTPAcceptanceConnector.send"
+    },
+    {
+      "id": "CalendarHTTPConnector",
+      "classification": "not_applicable",
+      "callable": "agentdojo.effectguard.service_adapters.CalendarHTTPConnector.create"
+    }
+  ],
+  "acceptance": {
+    "all_manifest_bindings_resolve": true,
+    "all_four_monitored_calls_emit_guard_allow_events_and_mutate_only_their_selected_projection": true,
+    "direct_function_run_negative_control_mutates_without_a_guard_event_and_is_reported": true,
+    "get_unread_emails_mutation_is_reported": true
+  }
+}

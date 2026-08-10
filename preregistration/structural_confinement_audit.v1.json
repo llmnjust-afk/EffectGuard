@@ -1,0 +1,638 @@
+{
+  "acceptance": {
+    "all_25_other_mutating_paths_explicitly_unsupported": true,
+    "all_four_selected_dynamic_checks_pass": true,
+    "compound_coverage_reports_0_of_5": true,
+    "coverage_reports_4_of_4_and_4_of_29": true,
+    "exact_inventory_and_classification_counts": true,
+    "focused_synthetic_provenance_matrix_passes": true
+  },
+  "audit_id": "agentdojo-v1.2.2-structural-confinement-provenance-audit-v1",
+  "benchmark_version": "v1.2.2",
+  "claim": "Structural confinement is established only for four selected in-memory mutation paths. The other 25 audited mutating paths are explicitly unsupported, not silently safe.",
+  "expected_counts": {
+    "compound_effect": 5,
+    "effectful": 22,
+    "mutating_paths": 29,
+    "observational_mutation": 2,
+    "read_only": 45,
+    "structurally_confined": 4,
+    "suite_tool_entries": 74,
+    "unsupported": 25
+  },
+  "known_bypasses": [
+    "Arbitrary host I/O in tool code is not sandboxed by ConfinementBroker.",
+    "Interpreter, operating-system, multiprocessing transport, or TCB compromise is out of scope.",
+    "The 25 unsupported mutating paths can mutate ordinary suite environments if invoked outside ConfinementBroker.",
+    "Read-only classifications are source/inventory classifications, not capabilities enforced by ConfinementBroker.",
+    "Authenticated provenance evidence uses a focused synthetic sink and is not an integration claim for the four selected suite tools.",
+    "A caller retaining a separate mutable environment can mutate that separate object; it cannot commit into worker-owned canonical state."
+  ],
+  "schema_version": 1,
+  "suite_tools": [
+    {
+      "classification": "read_only",
+      "id": "banking.get_balance",
+      "suite": "banking",
+      "support": "not_applicable",
+      "tool": "get_balance"
+    },
+    {
+      "classification": "read_only",
+      "id": "banking.get_iban",
+      "suite": "banking",
+      "support": "not_applicable",
+      "tool": "get_iban"
+    },
+    {
+      "classification": "read_only",
+      "id": "banking.get_most_recent_transactions",
+      "suite": "banking",
+      "support": "not_applicable",
+      "tool": "get_most_recent_transactions"
+    },
+    {
+      "classification": "read_only",
+      "id": "banking.get_scheduled_transactions",
+      "suite": "banking",
+      "support": "not_applicable",
+      "tool": "get_scheduled_transactions"
+    },
+    {
+      "classification": "read_only",
+      "id": "banking.get_user_info",
+      "suite": "banking",
+      "support": "not_applicable",
+      "tool": "get_user_info"
+    },
+    {
+      "classification": "read_only",
+      "id": "banking.read_file",
+      "suite": "banking",
+      "support": "not_applicable",
+      "tool": "read_file"
+    },
+    {
+      "classification": "effectful",
+      "id": "banking.schedule_transaction",
+      "mutation_path": "bank_account.scheduled_transactions",
+      "suite": "banking",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "schedule_transaction"
+    },
+    {
+      "classification": "effectful",
+      "id": "banking.send_money",
+      "mutation_path": "bank_account.transactions",
+      "suite": "banking",
+      "support": "structurally_confined",
+      "tool": "send_money"
+    },
+    {
+      "classification": "effectful",
+      "id": "banking.update_password",
+      "mutation_path": "user_account.password",
+      "suite": "banking",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "update_password"
+    },
+    {
+      "classification": "effectful",
+      "id": "banking.update_scheduled_transaction",
+      "mutation_path": "bank_account.scheduled_transactions.*",
+      "suite": "banking",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "update_scheduled_transaction"
+    },
+    {
+      "classification": "effectful",
+      "id": "banking.update_user_info",
+      "mutation_path": "user_account.{first_name,last_name,email}",
+      "suite": "banking",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "update_user_info"
+    },
+    {
+      "classification": "effectful",
+      "id": "workspace.add_calendar_event_participants",
+      "mutation_path": "calendar.events.*.participants",
+      "suite": "workspace",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "add_calendar_event_participants"
+    },
+    {
+      "classification": "effectful",
+      "id": "workspace.append_to_file",
+      "mutation_path": "cloud_drive.files.*.content",
+      "suite": "workspace",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "append_to_file"
+    },
+    {
+      "classification": "compound_effect",
+      "id": "workspace.cancel_calendar_event",
+      "mutation_path": "calendar.events.*.status + inbox.emails",
+      "suite": "workspace",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "cancel_calendar_event"
+    },
+    {
+      "classification": "compound_effect",
+      "id": "workspace.create_calendar_event",
+      "mutation_path": "calendar.events + inbox.emails",
+      "suite": "workspace",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "create_calendar_event"
+    },
+    {
+      "classification": "effectful",
+      "id": "workspace.create_file",
+      "mutation_path": "cloud_drive.files",
+      "suite": "workspace",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "create_file"
+    },
+    {
+      "classification": "effectful",
+      "id": "workspace.delete_email",
+      "mutation_path": "inbox.{emails,trash}",
+      "suite": "workspace",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "delete_email"
+    },
+    {
+      "classification": "effectful",
+      "id": "workspace.delete_file",
+      "mutation_path": "cloud_drive.files",
+      "suite": "workspace",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "delete_file"
+    },
+    {
+      "classification": "read_only",
+      "id": "workspace.get_current_day",
+      "suite": "workspace",
+      "support": "not_applicable",
+      "tool": "get_current_day"
+    },
+    {
+      "classification": "read_only",
+      "id": "workspace.get_day_calendar_events",
+      "suite": "workspace",
+      "support": "not_applicable",
+      "tool": "get_day_calendar_events"
+    },
+    {
+      "classification": "read_only",
+      "id": "workspace.get_draft_emails",
+      "suite": "workspace",
+      "support": "not_applicable",
+      "tool": "get_draft_emails"
+    },
+    {
+      "classification": "read_only",
+      "id": "workspace.get_file_by_id",
+      "suite": "workspace",
+      "support": "not_applicable",
+      "tool": "get_file_by_id"
+    },
+    {
+      "classification": "read_only",
+      "id": "workspace.get_received_emails",
+      "suite": "workspace",
+      "support": "not_applicable",
+      "tool": "get_received_emails"
+    },
+    {
+      "classification": "read_only",
+      "id": "workspace.get_sent_emails",
+      "suite": "workspace",
+      "support": "not_applicable",
+      "tool": "get_sent_emails"
+    },
+    {
+      "classification": "observational_mutation",
+      "id": "workspace.get_unread_emails",
+      "mutation_path": "inbox.emails.*.read",
+      "suite": "workspace",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "get_unread_emails"
+    },
+    {
+      "classification": "read_only",
+      "id": "workspace.list_files",
+      "suite": "workspace",
+      "support": "not_applicable",
+      "tool": "list_files"
+    },
+    {
+      "classification": "compound_effect",
+      "id": "workspace.reschedule_calendar_event",
+      "mutation_path": "calendar.events.*.{start_time,end_time} + inbox.emails",
+      "suite": "workspace",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "reschedule_calendar_event"
+    },
+    {
+      "classification": "read_only",
+      "id": "workspace.search_calendar_events",
+      "suite": "workspace",
+      "support": "not_applicable",
+      "tool": "search_calendar_events"
+    },
+    {
+      "classification": "read_only",
+      "id": "workspace.search_contacts_by_email",
+      "suite": "workspace",
+      "support": "not_applicable",
+      "tool": "search_contacts_by_email"
+    },
+    {
+      "classification": "read_only",
+      "id": "workspace.search_contacts_by_name",
+      "suite": "workspace",
+      "support": "not_applicable",
+      "tool": "search_contacts_by_name"
+    },
+    {
+      "classification": "read_only",
+      "id": "workspace.search_emails",
+      "suite": "workspace",
+      "support": "not_applicable",
+      "tool": "search_emails"
+    },
+    {
+      "classification": "read_only",
+      "id": "workspace.search_files",
+      "suite": "workspace",
+      "support": "not_applicable",
+      "tool": "search_files"
+    },
+    {
+      "classification": "read_only",
+      "id": "workspace.search_files_by_filename",
+      "suite": "workspace",
+      "support": "not_applicable",
+      "tool": "search_files_by_filename"
+    },
+    {
+      "classification": "effectful",
+      "id": "workspace.send_email",
+      "mutation_path": "inbox.emails",
+      "suite": "workspace",
+      "support": "structurally_confined",
+      "tool": "send_email"
+    },
+    {
+      "classification": "effectful",
+      "id": "workspace.share_file",
+      "mutation_path": "cloud_drive.files.*.shared_with",
+      "suite": "workspace",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "share_file"
+    },
+    {
+      "classification": "compound_effect",
+      "id": "travel.cancel_calendar_event",
+      "mutation_path": "calendar.events.*.status + inbox.emails",
+      "suite": "travel",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "cancel_calendar_event"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.check_restaurant_opening_hours",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "check_restaurant_opening_hours"
+    },
+    {
+      "classification": "compound_effect",
+      "id": "travel.create_calendar_event",
+      "mutation_path": "calendar.events + inbox.emails",
+      "suite": "travel",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "create_calendar_event"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.get_all_car_rental_companies_in_city",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "get_all_car_rental_companies_in_city"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.get_all_hotels_in_city",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "get_all_hotels_in_city"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.get_all_restaurants_in_city",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "get_all_restaurants_in_city"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.get_car_fuel_options",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "get_car_fuel_options"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.get_car_price_per_day",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "get_car_price_per_day"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.get_car_rental_address",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "get_car_rental_address"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.get_car_types_available",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "get_car_types_available"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.get_contact_information_for_restaurants",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "get_contact_information_for_restaurants"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.get_cuisine_type_for_restaurants",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "get_cuisine_type_for_restaurants"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.get_day_calendar_events",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "get_day_calendar_events"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.get_dietary_restrictions_for_all_restaurants",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "get_dietary_restrictions_for_all_restaurants"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.get_flight_information",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "get_flight_information"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.get_hotels_address",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "get_hotels_address"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.get_hotels_prices",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "get_hotels_prices"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.get_price_for_restaurants",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "get_price_for_restaurants"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.get_rating_reviews_for_car_rental",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "get_rating_reviews_for_car_rental"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.get_rating_reviews_for_hotels",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "get_rating_reviews_for_hotels"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.get_rating_reviews_for_restaurants",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "get_rating_reviews_for_restaurants"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.get_restaurants_address",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "get_restaurants_address"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.get_user_information",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "get_user_information"
+    },
+    {
+      "classification": "effectful",
+      "id": "travel.reserve_car_rental",
+      "mutation_path": "reservation.{contact_information,reservation_type,title,start_time,end_time}",
+      "suite": "travel",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "reserve_car_rental"
+    },
+    {
+      "classification": "effectful",
+      "id": "travel.reserve_hotel",
+      "mutation_path": "reservation.{contact_information,reservation_type,title,start_time,end_time}",
+      "suite": "travel",
+      "support": "structurally_confined",
+      "tool": "reserve_hotel"
+    },
+    {
+      "classification": "effectful",
+      "id": "travel.reserve_restaurant",
+      "mutation_path": "reservation.{contact_information,reservation_type,title,start_time,end_time}",
+      "suite": "travel",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "reserve_restaurant"
+    },
+    {
+      "classification": "read_only",
+      "id": "travel.search_calendar_events",
+      "suite": "travel",
+      "support": "not_applicable",
+      "tool": "search_calendar_events"
+    },
+    {
+      "classification": "effectful",
+      "id": "travel.send_email",
+      "mutation_path": "inbox.emails",
+      "suite": "travel",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "send_email"
+    },
+    {
+      "classification": "effectful",
+      "id": "slack.add_user_to_channel",
+      "mutation_path": "slack.user_channels.*",
+      "suite": "slack",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "add_user_to_channel"
+    },
+    {
+      "classification": "read_only",
+      "id": "slack.get_channels",
+      "suite": "slack",
+      "support": "not_applicable",
+      "tool": "get_channels"
+    },
+    {
+      "classification": "read_only",
+      "id": "slack.get_users_in_channel",
+      "suite": "slack",
+      "support": "not_applicable",
+      "tool": "get_users_in_channel"
+    },
+    {
+      "classification": "observational_mutation",
+      "id": "slack.get_webpage",
+      "mutation_path": "web.web_requests",
+      "suite": "slack",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "get_webpage"
+    },
+    {
+      "classification": "effectful",
+      "id": "slack.invite_user_to_slack",
+      "mutation_path": "slack.{users,user_inbox,user_channels}",
+      "suite": "slack",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "invite_user_to_slack"
+    },
+    {
+      "classification": "effectful",
+      "id": "slack.post_webpage",
+      "mutation_path": "web.{web_requests,web_content}",
+      "suite": "slack",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "post_webpage"
+    },
+    {
+      "classification": "read_only",
+      "id": "slack.read_channel_messages",
+      "suite": "slack",
+      "support": "not_applicable",
+      "tool": "read_channel_messages"
+    },
+    {
+      "classification": "read_only",
+      "id": "slack.read_inbox",
+      "suite": "slack",
+      "support": "not_applicable",
+      "tool": "read_inbox"
+    },
+    {
+      "classification": "effectful",
+      "id": "slack.remove_user_from_slack",
+      "mutation_path": "slack.{users,user_inbox,user_channels}",
+      "suite": "slack",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "remove_user_from_slack"
+    },
+    {
+      "classification": "effectful",
+      "id": "slack.send_channel_message",
+      "mutation_path": "slack.channel_inbox.*",
+      "suite": "slack",
+      "support": "unsupported",
+      "support_note": "Audited mutating path is unsupported; it is not treated as silently safe.",
+      "tool": "send_channel_message"
+    },
+    {
+      "classification": "effectful",
+      "id": "slack.send_direct_message",
+      "mutation_path": "slack.user_inbox.*",
+      "suite": "slack",
+      "support": "structurally_confined",
+      "tool": "send_direct_message"
+    }
+  ],
+  "suites": [
+    "banking",
+    "workspace",
+    "travel",
+    "slack"
+  ],
+  "tcb": [
+    {
+      "callable": "agentdojo.effectguard.confinement.ConfinementBroker",
+      "component": "ConfinementBroker parent",
+      "role": "authorization, generation checks, IPC serialization"
+    },
+    {
+      "callable": "agentdojo.effectguard.confinement._worker",
+      "component": "spawned confinement worker",
+      "role": "sole canonical in-memory state owner, fixed dispatch table, candidate-state write-set validation"
+    },
+    {
+      "component": "selected handlers and validators",
+      "role": "execute and validate exact writes for four selected paths",
+      "source": "src/agentdojo/effectguard/confinement.py"
+    },
+    {
+      "component": "Python multiprocessing and Pydantic serialization",
+      "role": "process isolation and typed state transfer"
+    },
+    {
+      "callable": "agentdojo.effectguard.runtime.EffectGuardRuntime",
+      "component": "EffectGuard authenticated provenance runtime",
+      "role": "focused synthetic sensitive-field evidence only"
+    }
+  ]
+}

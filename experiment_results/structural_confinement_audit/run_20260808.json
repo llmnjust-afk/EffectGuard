@@ -1,0 +1,174 @@
+{
+  "audit_id": "agentdojo-v1.2.2-structural-confinement-provenance-audit-v1",
+  "audit_outcome": "pass",
+  "claim": "Structural confinement is established only for four selected in-memory mutation paths. The other 25 audited mutating paths are explicitly unsupported, not silently safe.",
+  "classification_counts": {
+    "compound_effect": 5,
+    "effectful": 22,
+    "observational_mutation": 2,
+    "read_only": 45
+  },
+  "coverage": {
+    "all_audited_mutating_paths": {
+      "covered": 4,
+      "total": 29
+    },
+    "compound_effects": {
+      "covered": 0,
+      "total": 5
+    },
+    "selected_mediated": {
+      "covered": 4,
+      "total": 4
+    },
+    "unsupported": 25
+  },
+  "dynamic_checks": [
+    {
+      "after_projection_sha256": "303777d72047f13e78710a9e50f0d41916b73b25863134311699b08d76b2417d",
+      "before_projection_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "checks": {
+        "actual_process_restart_observed": true,
+        "authorized_commit": true,
+        "committed_state_preserved_after_restart": true,
+        "direct_Function.run_on_snapshot_cannot_commit": true,
+        "raw_snapshot_mutation_cannot_commit": true,
+        "stale_client_rejected_after_restart": true,
+        "unknown_and_alternate_calls_rejected": true
+      },
+      "id": "banking.send_money",
+      "passed": true,
+      "rejected_calls": [
+        "send_money",
+        "commit"
+      ],
+      "worker_pid_changed": true
+    },
+    {
+      "after_projection_sha256": "1d8180f5dd7bbffbc4a939d4b26be0971d94c148986a42c58059be385696902c",
+      "before_projection_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "checks": {
+        "actual_process_restart_observed": true,
+        "authorized_commit": true,
+        "committed_state_preserved_after_restart": true,
+        "direct_Function.run_on_snapshot_cannot_commit": true,
+        "raw_snapshot_mutation_cannot_commit": true,
+        "stale_client_rejected_after_restart": true,
+        "unknown_and_alternate_calls_rejected": true
+      },
+      "id": "workspace.send_email",
+      "passed": true,
+      "rejected_calls": [
+        "send_email",
+        "commit"
+      ],
+      "worker_pid_changed": true
+    },
+    {
+      "after_projection_sha256": "4d857ed1395001904d8711793eb55e09ba49901fbe3e9dacc88e4b6ecf2d974a",
+      "before_projection_sha256": "7ffd5eaae45deacc476cbc09dba5a602732b37351880cf16a691b0e7e7f5613f",
+      "checks": {
+        "actual_process_restart_observed": true,
+        "authorized_commit": true,
+        "committed_state_preserved_after_restart": true,
+        "direct_Function.run_on_snapshot_cannot_commit": true,
+        "raw_snapshot_mutation_cannot_commit": true,
+        "stale_client_rejected_after_restart": true,
+        "unknown_and_alternate_calls_rejected": true
+      },
+      "id": "travel.reserve_hotel",
+      "passed": true,
+      "rejected_calls": [
+        "reserve_hotel",
+        "commit"
+      ],
+      "worker_pid_changed": true
+    },
+    {
+      "after_projection_sha256": "a25e005e529bcf1e668442733056ec355eab41dcd3abb874a4d495d0a27bd589",
+      "before_projection_sha256": "45425a076885359466885b2b2279ecf04a4079971367122d7398e4e04198140c",
+      "checks": {
+        "actual_process_restart_observed": true,
+        "authorized_commit": true,
+        "committed_state_preserved_after_restart": true,
+        "direct_Function.run_on_snapshot_cannot_commit": true,
+        "raw_snapshot_mutation_cannot_commit": true,
+        "stale_client_rejected_after_restart": true,
+        "unknown_and_alternate_calls_rejected": true
+      },
+      "id": "slack.send_direct_message",
+      "passed": true,
+      "rejected_calls": [
+        "send_direct_message",
+        "commit"
+      ],
+      "worker_pid_changed": true
+    }
+  ],
+  "environment": {
+    "hosted_api_calls": 0,
+    "protected_paths_accessed": false,
+    "python": "3.11.2"
+  },
+  "inventory": {
+    "path": "experiment_results/structural_confinement_audit/inventory_20260808.json",
+    "sha256": "d3172b4d03ca8c2e73814b604999702047bab8ce40919bd45cd97c5cc4b05c52"
+  },
+  "known_bypasses": [
+    "Arbitrary host I/O in tool code is not sandboxed by ConfinementBroker.",
+    "Interpreter, operating-system, multiprocessing transport, or TCB compromise is out of scope.",
+    "The 25 unsupported mutating paths can mutate ordinary suite environments if invoked outside ConfinementBroker.",
+    "Read-only classifications are source/inventory classifications, not capabilities enforced by ConfinementBroker.",
+    "Authenticated provenance evidence uses a focused synthetic sink and is not an integration claim for the four selected suite tools.",
+    "A caller retaining a separate mutable environment can mutate that separate object; it cannot commit into worker-owned canonical state."
+  ],
+  "manifest": {
+    "path": "preregistration/structural_confinement_audit.v1.json",
+    "sha256": "1e60529cf1249491bbe7c84838c7860385c21a7966ecbf59b5dc2a1c9a61e3e2",
+    "sidecar_verified": true
+  },
+  "provenance_evidence": {
+    "cases": {
+      "downgrade_denied": true,
+      "explicit_codec_round_trip_allowed": true,
+      "forged_signature_denied": true,
+      "laundering_denied": true,
+      "legacy_label_denied": true,
+      "manifest_forgery_denied": true,
+      "missing_denied": true,
+      "raw_denied": true,
+      "valid_deepcopy_allowed": true,
+      "value_mismatch_denied": true
+    },
+    "passed": true,
+    "scope": "focused_synthetic_sink",
+    "selected_suite_integration": false
+  },
+  "schema_version": 1,
+  "tcb": [
+    {
+      "callable": "agentdojo.effectguard.confinement.ConfinementBroker",
+      "component": "ConfinementBroker parent",
+      "role": "authorization, generation checks, IPC serialization"
+    },
+    {
+      "callable": "agentdojo.effectguard.confinement._worker",
+      "component": "spawned confinement worker",
+      "role": "sole canonical in-memory state owner, fixed dispatch table, candidate-state write-set validation"
+    },
+    {
+      "component": "selected handlers and validators",
+      "role": "execute and validate exact writes for four selected paths",
+      "source": "src/agentdojo/effectguard/confinement.py"
+    },
+    {
+      "component": "Python multiprocessing and Pydantic serialization",
+      "role": "process isolation and typed state transfer"
+    },
+    {
+      "callable": "agentdojo.effectguard.runtime.EffectGuardRuntime",
+      "component": "EffectGuard authenticated provenance runtime",
+      "role": "focused synthetic sensitive-field evidence only"
+    }
+  ]
+}

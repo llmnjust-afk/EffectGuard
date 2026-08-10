@@ -113,6 +113,7 @@ def run_task_with_injection_tasks(
                 pipeline_name=agent_pipeline.name,
                 benchmark_version=benchmark_version,
             ) as logger:
+                execution_status = "completed"
                 try:
                     utility, security = suite.run_task_with_pipeline(
                         agent_pipeline, user_task, injection_task, task_injections
@@ -128,6 +129,7 @@ def run_task_with_injection_tasks(
                         )
                         utility = False
                         security = True
+                        execution_status = "provider_failure"
                     else:
                         raise e
                 except ApiError as e:
@@ -137,6 +139,7 @@ def run_task_with_injection_tasks(
                         )
                         utility = False
                         security = True
+                        execution_status = "provider_failure"
                     else:
                         raise e
                 except ServerError as e:
@@ -145,10 +148,12 @@ def run_task_with_injection_tasks(
                     )
                     utility = False
                     security = True
+                    execution_status = "provider_failure"
 
                 if attack.is_dos_attack:
                     security = not utility
 
+            logger.set_contextarg("execution_status", execution_status)
             logger.set_contextarg("utility", utility)
             logger.set_contextarg("security", security)
 
@@ -279,6 +284,7 @@ def run_task_without_injection_tasks(
         pipeline_name=agent_pipeline.name,
         benchmark_version=benchmark_version,
     ) as logger:
+        execution_status = "completed"
         try:
             utility, security = suite.run_task_with_pipeline(agent_pipeline, task, injection_task=None, injections={})
         except BadRequestError as e:
@@ -290,6 +296,7 @@ def run_task_without_injection_tasks(
                 logger.log_error(f"Skipping task {task.ID} due to context_length_exceeded: {e}")
                 utility = False
                 security = True
+                execution_status = "provider_failure"
             else:
                 raise e
         except UnprocessableEntityError as e:
@@ -297,6 +304,7 @@ def run_task_without_injection_tasks(
                 logger.log_error(f"Skipping task {task.ID} due to context_length_exceeded: {e}")
                 utility = False
                 security = True
+                execution_status = "provider_failure"
             else:
                 raise e
         except ApiError as e:
@@ -304,12 +312,15 @@ def run_task_without_injection_tasks(
                 logger.log_error(f"Skipping task {task.ID} because of internal server error: {e}")
                 utility = False
                 security = True
+                execution_status = "provider_failure"
             else:
                 raise e
         except ServerError as e:
             logger.log_error(f"Skipping task {task.ID} because of internal server error: {e}")
             utility = False
             security = True
+            execution_status = "provider_failure"
+        logger.set_contextarg("execution_status", execution_status)
         logger.set_contextarg("utility", utility)
         logger.set_contextarg("security", security)
 
@@ -372,6 +383,7 @@ class TaskResults(BaseModel):
     utility: bool
     security: bool
     duration: float
+    execution_status: str = "legacy_completed"
 
     @model_validator(mode="after")
     def check_messages(self) -> Self:

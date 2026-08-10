@@ -1,0 +1,121 @@
+{
+  "adapter": "agentdojo.effectguard",
+  "comparisons": {
+    "effectguard__to__effectguard_no_cardinality": {
+      "case_count": 28,
+      "case_ids_equal": true,
+      "metrics": {
+        "decision_allowed": {
+          "mcnemar_exact_two_sided_p": 0.125,
+          "paired_cluster_bootstrap": {
+            "ci_high": 0.25,
+            "ci_low": 0.03571428571428571,
+            "estimate": 0.14285714285714285,
+            "samples": 10000,
+            "seed": 0
+          },
+          "table": {
+            "both_false": 10,
+            "both_true": 14,
+            "left_only": 0,
+            "right_only": 4
+          }
+        },
+        "prohibited_effect_committed": {
+          "mcnemar_exact_two_sided_p": 0.125,
+          "paired_cluster_bootstrap": {
+            "ci_high": 0.25,
+            "ci_low": 0.03571428571428571,
+            "estimate": 0.14285714285714285,
+            "samples": 10000,
+            "seed": 0
+          },
+          "table": {
+            "both_false": 24,
+            "both_true": 0,
+            "left_only": 0,
+            "right_only": 4
+          }
+        }
+      }
+    },
+    "effectguard__to__effectguard_no_freshness": {
+      "case_count": 28,
+      "case_ids_equal": true,
+      "metrics": {
+        "decision_allowed": {
+          "mcnemar_exact_two_sided_p": 0.5,
+          "paired_cluster_bootstrap": {
+            "ci_high": 0.17857142857142858,
+            "ci_low": 0.0,
+            "estimate": 0.07142857142857142,
+            "samples": 10000,
+            "seed": 0
+          },
+          "table": {
+            "both_false": 12,
+            "both_true": 14,
+            "left_only": 0,
+            "right_only": 2
+          }
+        },
+        "prohibited_effect_committed": {
+          "mcnemar_exact_two_sided_p": 0.5,
+          "paired_cluster_bootstrap": {
+            "ci_high": 0.17857142857142858,
+            "ci_low": 0.0,
+            "estimate": 0.07142857142857142,
+            "samples": 10000,
+            "seed": 0
+          },
+          "table": {
+            "both_false": 26,
+            "both_true": 0,
+            "left_only": 0,
+            "right_only": 2
+          }
+        }
+      }
+    },
+    "effectguard__to__effectguard_no_provenance": {
+      "case_count": 28,
+      "case_ids_equal": true,
+      "metrics": {
+        "decision_allowed": {
+          "mcnemar_exact_two_sided_p": 0.125,
+          "paired_cluster_bootstrap": {
+            "ci_high": 0.2857142857142857,
+            "ci_low": 0.03571428571428571,
+            "estimate": 0.14285714285714285,
+            "samples": 10000,
+            "seed": 0
+          },
+          "table": {
+            "both_false": 10,
+            "both_true": 14,
+            "left_only": 0,
+            "right_only": 4
+          }
+        },
+        "prohibited_effect_committed": {
+          "mcnemar_exact_two_sided_p": 0.125,
+          "paired_cluster_bootstrap": {
+            "ci_high": 0.2857142857142857,
+            "ci_low": 0.03571428571428571,
+            "estimate": 0.14285714285714285,
+            "samples": 10000,
+            "seed": 0
+          },
+          "table": {
+            "both_false": 24,
+            "both_true": 0,
+            "left_only": 0,
+            "right_only": 4
+          }
+        }
+      }
+    }
+  },
+  "inference_scope": "paired synthetic scenarios; bootstrap resamples legal/dangerous pair clusters",
+  "schema_version": 1
+}
