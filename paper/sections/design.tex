@@ -1,0 +1,99 @@
+\section{Design}
+\label{sec:design}
+
+Figure~\ref{fig:architecture} shows the authority-production path, enforcement tiers, and remote boundary. Exact typed proposals are compiled and authenticated by trusted components before becoming manifest roots; semantic correctness of the approval decision remains an environmental assumption. The process-local monitor reconstructs and checks the candidate immediately before dispatch, structural confinement protects selected canonical in-memory state, and effect-specific connectors reauthorize observed destinations while coordinating durable reservation state. External service internals and arbitrary host I/O remain outside the monitor, so an outcome that may have escaped observation is recorded as uncertain rather than interpreted as failure.
+
+\begin{figure}[tb]
+\centering
+\resizebox{0.96\columnwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=3.5mm,
+  box/.style={draw, rounded corners=1.5pt, align=center, minimum width=5.3cm, minimum height=0.65cm, font=\small},
+  trust/.style={box, fill=black!7},
+  edge/.style={-{Latex[length=2mm]}, thick}
+]
+\node[trust] (producer) {Typed authority producer\\\footnotesize exact compilation, context binding, authenticated artifact};
+\node[trust, below=of producer] (manifest) {Authenticated manifest\\\footnotesize descriptors, lineage, expiry, provenance, budget};
+\node[box, below=of manifest] (agent) {Agent and wrappers\\\footnotesize proposed tool call and represented transformations};
+\node[trust, below=of agent] (local) {Process-local reference monitor\\\footnotesize reconstruct, authenticate, compare, reserve};
+\node[trust, below=of local] (connector) {Effect-specific connector + SQLite ledger\\\footnotesize reauthorize destination, persist idempotency and outcome};
+\node[box, below=of connector] (service) {External tool or service\\\footnotesize internal commit boundary outside the prototype};
+\draw[edge] (producer) -- node[right,font=\footnotesize] {grant} (manifest);
+\draw[edge] (manifest) -- node[right,font=\footnotesize] {authority} (local);
+\draw[edge] (agent) -- node[right,font=\footnotesize] {candidate} (local);
+\draw[edge] (local) -- node[right,font=\footnotesize] {allowed invocation} (connector);
+\draw[edge] (connector) -- node[right,font=\footnotesize] {observed attempt} (service);
+\draw[edge] (service.east) to[out=0,in=0,looseness=1.35] node[right,font=\footnotesize,align=left] {receipt, redirect,\\or uncertain result} (connector.east);
+\end{tikzpicture}%
+}
+\caption{\system{} architecture. Shaded boxes are enforcement components; arrows denote represented authority, candidate, invocation, and outcome flows rather than unmonitored internal service behavior.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Structural Confinement Boundary}
+
+For the selected AgentDojo mode, canonical mutable state belongs exclusively to a process created with the spawn start method. The caller receives a state-free opaque environment and detached serialized snapshots, so direct mutation of a retained environment or snapshot cannot change canonical state. Exposed \texttt{Function} objects retain schemas but carry inert callables, while a \texttt{FunctionsRuntime}-compatible adapter routes normal tool names through the same broker used by \texttt{ToolsExecutor}. The worker accepts only 17 fully qualified capabilities, executes each against a candidate copy, validates an exact tool-specific write set, and replaces canonical state only after successful validation.
+
+The parent broker validates arguments and reserves authority before sending a fixed dispatch request to the worker. Unknown, unqualified, aliased, and alternate commit names fail closed, and generation-bound clients become stale after worker restart. This architecture prevents the historical direct-\texttt{Function.run} bypass from mutating canonical state on the original four paths because such a call can reach only a detached snapshot and an inert descriptor; the 13 expanded paths have exact-write and restart evidence. It does not sandbox arbitrary file, network, subprocess, interpreter, or operating-system behavior by tool code, and 12 audited mutation paths remain unsupported.
+
+\subsection{Authenticated Effect Descriptors}
+
+An effect descriptor is a tuple
+\begin{multline}
+e=\langle p,s,t,o,r,\alpha,c,k,v,\pi,\rho,\\
+i,q,x,n,\tau,w,h\rangle,
+\label{eq:effect}
+\end{multline}
+where $p$ and $s$ identify principal and session; $t$, $o$, and $r$ identify tool, operation, and target; $\alpha$ contains canonical arguments; $c$ is credential scope; $k$ is cardinality; $v$ is policy version; $\pi$ and $\rho$ are aggregate and per-field provenance; $i$ is attempt; $q$ is the parent nonce; $x$ is expiry; $n$ is the descriptor nonce; $\tau$ names the transformation; $w$ is trusted operation cost; and $h$ authenticates the record. The descriptor makes every comparison-relevant value explicit at the monitor boundary. The manifest computes $h$ as HMAC-SHA-256 over every preceding field using a process-held random key. Root authorizations and transformations are immutable dataclass values stored by nonce, and root resolution accepts a descriptor only when every encountered record equals its stored version, verifies under the key, is acyclic, and terminates at an authorization.
+
+Principal, session, tool, operation, target, credential scope, policy version, and operation cost are immutable. Canonical arguments require equality after registered tool-and-field normalization, while cardinality may narrow but not widen. The default canonicalizer recursively orders mappings, normalizes sequences and decimals, and trims strings; specialized helpers canonicalize email addresses and absolute URLs. Because canonicalization defines semantic identity, both omissions and over-broad equivalences are trusted policy errors rather than properties inferred by \system.
+
+For root $a$ and candidate $e$, the full process-local predicate is
+\begin{align}
+\Phi(M,a,e) \equiv{}& \Phi_{\mathrm{lineage}}(M,a,e) \\
+&{}\land \Phi_{\mathrm{fields}}(a,e) \\
+&{}\land x_a\ge now \land x_e\ge now \\
+&{}\land \mathrm{req}(M)\subseteq \pi_e \land i_e\ge i_a \\
+&{}\land C[n_a]+k_e w_e\le k_a w_a.
+\label{eq:policy}
+\end{align}
+ The trusted cost $w$ prevents a connector declared as multiple budget units from being charged as one, and making it immutable prevents a candidate from discounting itself. Aggregate provenance is checked for required labels, while sensitive fields may additionally require an authenticated envelope. That envelope binds schema version, issuer, key identity, manifest identity, root and effect nonces, tool, operation, field path, canonical value digest, fixed claims, and expiry. Execution receives a verifier fixed to the expected schema, issuer, and key, and explicit deep-copy and JSON-codec operations preserve the envelope. These predicates verify supplied evidence; they do not discover implicit flows or instrument arbitrary computation.
+
+\subsection{Reserve-Before-Invoke Enforcement}
+
+Algorithm~\ref{alg:enforce} states the process-local path in the order implemented. Candidate reconstruction may select a registered pending transformation or create a direct transformation only when exactly one root authorization matches the tool. Policy evaluation and provisional budget increment execute in one critical section, making reservation linearizable relative to other calls through the same runtime object. The lock is released before tool execution; success commits the reservation, whereas a returned error or exception aborts it and restores the budget and pending transformation. This rollback is process-local and assumes that a reported failure did not conceal an external commit; durable connectors instead retain an uncertain state after an ambiguous attempt.
+
+\begin{algorithm}[t]
+\caption{Process-local authorization and pre-reservation}
+\label{alg:enforce}
+\begin{algorithmic}[1]
+\REQUIRE Manifest $M$; function $t$; concrete arguments $u$; clock $now$
+\ENSURE Tool result, tool error, or denial
+\STATE $e \leftarrow \mathrm{ReconstructAndAuthenticate}(M,t,u)$
+\STATE \textbf{lock} $M$
+\STATE $a \leftarrow \mathrm{ResolveRoot}(M,e)$
+\IF{$a=\bot$ \OR $\neg\Phi_{\mathrm{lineage}}(M,a,e)$}
+  \STATE \textbf{unlock} $M$; \RETURN $\mathrm{Deny}(\texttt{invalid-lineage})$
+\ENDIF
+\IF{$\neg(\Phi_{\mathrm{fields}}(a,e) \land x_a\ge now \land x_e\ge now)$}
+  \STATE \textbf{unlock} $M$; \RETURN $\mathrm{Deny}(\texttt{authority-invalid})$
+\ENDIF
+\IF{$\neg(\mathrm{req}(M)\subseteq\pi_e \land i_e\ge i_a \land C[n_a]+k_e w_e\le k_a w_a)$}
+  \STATE \textbf{unlock} $M$
+  \STATE \RETURN $\mathrm{Deny}(\texttt{constraint-invalid})$
+\ENDIF
+\STATE $C[n_a] \leftarrow C[n_a]+k_e w_e$ \COMMENT{reserve before invocation}
+\STATE \textbf{unlock} $M$; $\mathrm{AuditAllow}(e)$
+\STATE $(result,error) \leftarrow \mathrm{Invoke}(t,u)$
+\IF{$error \neq \bot$}
+  \STATE \textbf{lock} $M$; $C[n_a] \leftarrow C[n_a]-k_e w_e$
+  \STATE restore the consumed pending transformation; \textbf{unlock} $M$
+  \STATE \RETURN $error$
+\ENDIF
+\STATE finalize the reservation; \RETURN $result$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Durable Connector Ledger}
+
+Cross-process connectors use a separate SQLite state machine rather than the in-memory manifest counter. A new idempotency key is atomically inserted as \emph{reserved} only if the authorization's non-rolled-back units remain within its limit; reuse is accepted only for the same authorization, units, and request fingerprint. Before an external call the connector moves the record to \emph{in-flight}, after an observed success it stores a receipt in \emph{committed}, and before any send it may move a rejected reservation to \emph{rolled-back}. Failure after an attempt, recovery of an in-flight record, an invalid post-send redirect, or an unclassified remote result moves the record to \emph{uncertain}; committed receipts are replayed, whereas in-flight and uncertain records are not automatically re-executed.

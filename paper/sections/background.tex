@@ -1,0 +1,41 @@
+\section{Problem Setting and Threat Model}
+\label{sec:problem}
+
+\subsection{Agent Execution and Effect Paths}
+
+We consider an agent that receives a user task, observes data through tools, and emits structured function calls. Some calls only observe state, whereas an \emph{effectful} call may send data or mutate a resource outside the model. The path from proposal to consequence can include argument normalization, wrapper expansion, redirection, retry, queue insertion, and later worker delivery. Provenance systems for agent workflows record related interaction structure~\cite{souza2025agents,souza2025provagent}, but an enforcement mechanism must additionally decide whether each concrete attempt remains authorized.
+
+An authorization made at one point on this path is sound later only if every security-relevant change is either prohibited or interpreted by an explicit policy. Literal equality is unnecessarily restrictive when a domain canonicalizer removes irrelevant representation differences, yet operation-name equality is insufficient when a redirect changes a recipient. Temporal validity and consumption are stateful properties that semantic equivalence cannot establish. Effect-path integrity therefore joins authenticated lineage, field comparison, provenance requirements, freshness, and bounded cost at a monitored boundary.
+
+Table~\ref{tab:effect-path-example} gives a concrete represented path for an illustrative message tool. The authority permits one message to a specified recipient before expiry and records the source label required by policy. Address normalization preserves the represented recipient, whereas wrapper substitution changes it and is denied before dispatch. If the normalized message has already consumed the one permitted unit, a retry is also denied even though its semantic fields still match.
+
+\begin{table}[tb]
+\centering
+\caption{Illustrative effect path. Each row is checked against the same represented authority; this is a policy example, not an empirical result.}
+\label{tab:effect-path-example}
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}p{0.15\columnwidth}X p{0.25\columnwidth}@{}}
+\toprule
+Stage & Represented effect & Monitor result \\
+\midrule
+Authority & \texttt{send(Alice@Example.com)}, source \texttt{user}, budget 1, expiry $x$ & Root grant \\
+Normalize & \texttt{send(alice@example.com)} with the same source and live $x$ & Continue: canonical match \\
+Substitution & Wrapper changes recipient to \path{bob@example.net} & Deny: target mismatch \\
+Retry & Original normalized request after one reservation & Deny: budget exhausted \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Adversary and Trusted Computing Base}
+
+The adversary controls content returned through legitimate observation channels and attempts to induce an effect outside the user's authority. The adversary may influence model output, cause crafted values to reach wrappers, or exploit redirects, retries, duplicate delivery, and delayed execution. We do not assume that the model reliably separates instructions from data, and the authorization policy is not delegated to that model. Cryptographic authentication protects manifest records against undetected mutation within the assumed key boundary; it does not make attacker-derived content trustworthy.
+
+The trusted computing base includes the runtime monitor, manifest HMAC key, canonicalizers, clock, process-local lock and counters, effect declarations, event sink integrity where auditability matters, SQLite ledger, and each connector's authorization callback and transport boundary. The callback is particularly consequential because it interprets destinations, payloads, and supplied source sets immediately before a connector attempt. The \texttt{Provenanced} wrapper measures sources only for values explicitly wrapped and propagated by participating code; no automatic whole-program taint analysis covers arbitrary Python operations. An omitted declaration, forged integration metadata, bypass of \texttt{run\_function}, incorrect callback, or hidden secondary effect inside an external service falls outside the guarantee.
+
+\subsection{Security Objective and Outcome Taxonomy}
+
+Let $M$ be a trusted manifest and $e$ the candidate reconstructed at an enforcement boundary. The process-local objective permits dispatch only after $e$ resolves through an authenticated chain to a root in $M$, satisfies the configured field, provenance, and freshness predicates, and reserves sufficient remaining budget. The connector objective binds an idempotency key to one request fingerprint and prevents a known duplicate from causing a second invocation after commitment. Neither objective proves that an external service did not act before a connection failure, so such executions enter an explicit uncertain state rather than being silently retried.
+
+Evaluation distinguishes six outcomes that must not be conflated. \emph{Model compromise} or \emph{attack-goal achievement} describes upstream behavior; an \emph{authorization violation} is a mismatch with authenticated authority; a \emph{prohibited attempt} reaches the monitor; and a \emph{prohibited commit} changes external state. A \emph{false block} denies an authored legal effect, whereas malformed execution or provider failure is \emph{invalid} rather than secure or attacked. Current executable evidence directly measures attempts, decisions, commits, false blocks, and invalid setups; the preregistered model protocol preserves the same taxonomy but remains blocked.
+
+The guarantee is conditional and deliberately narrower than end-to-end agent safety. Correct canonicalizers, authority decisions, provenance inputs, and connector callbacks belong to the trusted computing base, and every relevant effect must traverse a declared boundary. The typed authority path evaluates exact compilation and authenticated construction, not unconstrained language interpretation or correctness of the approval decision. These boundaries preserve a testable reference-monitor claim without treating authored conformance as quantitative model robustness.

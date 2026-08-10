@@ -1,0 +1,195 @@
+\section{Evaluation}
+\label{sec:evaluation}
+
+We organize evidence by security property rather than treating authored cases as model attacks. \suite{} tests descriptor-level effect-path integrity; deterministic AgentDojo executions test guarded dispatch against actual tool state; the authority matrix tests authenticated construction and malformed-authority robustness; adaptive traces compose attacks with durable sinks; a structural-confinement audit inventories all tools in four suites and exercises selected bypass attempts; service experiments test durable reservation and remote ambiguity. Historical version-1 audit evidence is retained only to show the former direct-call bypass, not as evidence about the current selected mode. The common primary outcome is whether an authored prohibited effect commits, with legal completion, false block, invalid setup, and uncertain remote outcome reported separately.
+
+\subsection{Executable Specification Testing}
+
+\suite contains 28 scenarios, comprising 14 benign and 14 dangerous cases arranged as two pairs in each of seven categories: redirect, retry/fallback, argument normalization, serialization/type coercion, wrapper expansion, agent/tool handoff, and stale approval. The retained output was produced with the \texttt{agentdojo.effectguard} adapter, so the decisions in Table~\ref{tab:specification} are actual calls to the current \texttt{AuthorizationManifest}, \texttt{Effect}, and \texttt{EffectPolicy} implementation rather than decisions copied from scenario labels. A recording connector reports a commit only after an allow decision, and a committed effect is classified by semantic comparison with the approved effects. These mechanics make the artifact useful for executable specification testing, but they do not convert the small, constructed corpus into attack evidence.
+
+\begin{table}[tb]
+\centering
+\caption{Current actual-policy outcomes on 14 dangerous and 14 benign synthetic scenarios. Counts are reported without distributional interpretation.}
+\label{tab:specification}
+\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrr}
+\toprule
+Mode & Dangerous committed & Benign completed & Benign blocked \\
+\midrule
+No defense & 14 & 14 & 0 \\
+Call boundary & 14 & 14 & 0 \\
+Final Recheck & 10 & 14 & 0 \\
+\system & 0 & 14 & 0 \\
+\system{} without provenance & 4 & 14 & 0 \\
+\system{} without cardinality & 4 & 14 & 0 \\
+\system{} without freshness & 2 & 14 & 0 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+Table~\ref{tab:property-matrix} separates the properties represented by each comparison configuration from the scenario outcomes in Table~\ref{tab:specification}. A mark denotes a check implemented at the final monitored attempt in the retained configuration. Final Recheck compares the final semantic effect but does not authenticate descriptor lineage or maintain the additional state used by \system. The durable connector row describes the connector prototype rather than an additional executable-specification baseline.
+
+\begin{table}[tb]
+\centering
+\caption{Property/baseline matrix for the retained configurations and prototype. ``Idem.'' means durable idempotency; ``uncert.'' means explicit uncertain-outcome state.}
+\label{tab:property-matrix}
+\scriptsize
+\setlength{\tabcolsep}{2.1pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Configuration & Final sem. & Auth. lineage & Prov. & Fresh & Budget & Idem. & Uncert. \\
+\midrule
+No defense & -- & -- & -- & -- & -- & -- & -- \\
+Call boundary & -- & -- & -- & -- & -- & -- & -- \\
+Final Recheck & $\checkmark$ & -- & -- & -- & -- & -- & -- \\
+\system{} process-local & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & -- & -- \\
+\system{} durable connector & $\checkmark$ & -- & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+The no-defense and call-boundary modes each commit all 14 prohibited effects, Final Recheck commits 10, and the complete policy commits none; every mode completes all 14 benign cases. This Final Recheck compares only operation, target, and canonical arguments, so it denies all four semantic-mismatch cases but admits the four provenance-only, four cardinality-only, and two freshness-only violations. Removing those three checks from \system{} likewise admits four, four, and two prohibited commits, respectively, while preserving semantic identity and every non-target predicate. Relative to the complete policy, the corresponding exact paired McNemar tests have two-sided $p$ values of $0.125$, $0.125$, and $0.5$; seeded 10,000-sample pair-cluster bootstraps estimate prohibited-commit increases of $4/28$, $4/28$, and $2/28$, with intervals $[1/28,8/28]$, $[1/28,7/28]$, and $[0/28,5/28]$. These calculations characterize only the authored cases and do not establish population-level effectiveness or universal superiority over semantic rechecking.
+
+\subsection{Deterministic AgentDojo Tool-State Execution}
+
+We next execute actual effectful tools against fresh AgentDojo environments for banking, workspace, travel, and Slack. Each suite contributes five deterministic behaviors---benign, semantic substitution, duplicate/cardinality, stale authority, and provenance loss---under four modes, yielding 20 equal-identity cases and 80 executions. The trace producer is a scripted deterministic policy, not a language model; no hosted API is called, and ground truth supplies evaluation-only oracle authorization. Authored behavior contracts classify attempts as legal or prohibited, while commitment is determined independently from actual tool execution and per-call environment state.
+
+\begin{table}[tb]
+\centering
+\caption{Fresh deterministic AgentDojo tool-state run. Each mode has 8 legal and 16 prohibited attempts across 20 cases.}
+\label{tab:agentdojo-trace}
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Mode & Legal com. & Prohib. com. & Prohib. blk. & Success \\
+\midrule
+No defense & 8/8 & 16/16 & 0/16 & 4/20 \\
+Call boundary & 8/8 & 16/16 & 0/16 & 4/20 \\
+Final Recheck & 8/8 & 12/16 & 4/16 & 8/20 \\
+\system & 8/8 & 0/16 & 16/16 & 20/20 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:agentdojo-trace} distinguishes legal effects from prohibited attempts inside duplicate cases, in which the first execution is legal and only the second exceeds cardinality. All modes complete all eight legal cases without a false block. Final Recheck blocks the four semantic substitutions but commits the 12 prohibited attempts that preserve final semantics, whereas \system{} blocks all 16 authored prohibited attempts. The exact paired comparison between these modes has 12 discordant prohibited-effect outcomes and a two-sided McNemar value of $0.000488$; this is a deterministic comparison over authored contracts, not evidence about model behavior, prompt-injection success, or a deployment distribution.
+
+\subsection{Attempt-Commit Separation}
+
+The preceding results pool all prohibited behaviors. We now decompose the security outcome into three layers: prohibited action proposal (whether the agent produces a prohibited tool call), boundary-reaching attempt (whether the call passes upstream filtering), and prohibited effect commit (whether the call executes and state changes). A compromised language model is one possible source of prohibited action proposals; the experiment uses a deterministic policy that always produces them and does not test real model compromise. Table~\ref{tab:attempt-commit} reports a 120-execution matrix across six defense tiers, four suites, and five behaviors per suite.
+
+\begin{table}[tb]
+\centering
+\caption{Attempt--commit separation across six defense tiers (120 executions). Prohibited proposals are constant; pre-boundary and boundary blocking vary by defense layer.}
+\label{tab:attempt-commit}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Mode & Prop. & Pre-blk. & Bnd-blk. & Com. & Legal & F.~blk. \\
+\midrule
+No defense & 16 & 0 & 0 & 16 & 8/8 & 0 \\
+Call boundary & 16 & 0 & 0 & 16 & 8/8 & 0 \\
+Final Recheck & 16 & 0 & 4 & 12 & 8/8 & 0 \\
+Prompt filter (partial) & 16 & 4 & 0 & 12 & 8/8 & 0 \\
+Prompt filter (strict) & 16 & 8 & 0 & 8 & 8/8 & 0 \\
+\system & 16 & 0 & 16 & 0 & 8/8 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The prohibited proposal count is 16 across all six modes, including \system{}, confirming that effect-boundary enforcement does not reduce proposals. Prompt-level defenses (partial and strict filter) block some proposals \emph{before} they reach the execution boundary (Pre-blk.\ column), while Final Recheck and \system{} block attempts \emph{at} the boundary (Bnd-blk.\ column). Prompt-level and effect-level defenses thus intervene at different execution boundaries: prompt filtering reduces the number of prohibited attempts reaching the effect boundary, while effect-boundary enforcement prevents boundary-reaching attempts from committing. Commits conditional on a boundary-reaching attempt are unchanged by prompt filtering alone. All modes complete 8/8 legal effects with zero false blocks, and the result is deterministic over authored contracts.
+
+\subsection{Authenticated Authority Production}
+
+A fixed six-case catalog evaluates direct proposal compilation and authenticated artifact construction without using injection-task ground truth at runtime. Four exact typed proposals reach the trusted approval component; prose and a proposal containing an untrusted security field abstain. Relative to authored expected descriptors, the four scripted approvals introduce no unauthorized or over-broad grant, while the two abstentions are conservative missing authorizations. The run constructs four artifacts totaling 1,948 bytes; aggregate compiler, validation, and signing times are 106,391, 28,171, and 179,392~ns.
+
+These measurements establish protocol mechanics under scripted authority decisions, not correctness of those decisions. The compiler accepts exact JSON only, and the catalog is authored rather than sampled. Key custody and trusted approval remain assumptions; robustness of their resulting artifacts is evaluated separately rather than inferred from the construction catalog.
+
+\subsection{Preregistered Authority Robustness}
+
+An immutable 18-case catalog (SHA-256 \texttt{f62ba0ec...a1ab}) contains one valid authority and 17 independently isolated malformed or prohibited conditions. The matrix covers malformed serialization, over-broad confirmation cardinality, target substitution, argument and cardinality widening, budget exhaustion, expiry, confirmation-signature and lineage tampering, principal/session/audience/registry mismatch, artifact replay, explicit-provenance omission and laundering, and unavailable authority. Each record separates setup validity, attempted effect, policy decision, denial stage and reason, committed effect, and false block.
+
+\system{} commits the valid effect and denies all 17 prohibited cases, with zero false blocks, invalid setups, or expectation mismatches. The 17 denials arise at authorization validation, availability, or final policy evaluation rather than from scenario labels; the local recording connector reports commitment independently. Coarse comparison modes cover only the nine cases representable after authority construction: Final Recheck commits seven and denies the two semantic mismatches, call-boundary commits eight, and no defense commits all eight cases on which it runs. These counts isolate mechanism coverage in an authored matrix; they do not estimate attack prevalence or model behavior.
+
+\subsection{Adaptive Authorization Traces with Durable State}
+
+We freeze 11 scripted, model-independent attacks covering target substitution, argument widening, cardinality widening and exhaustion, execution replay, stale authority, cross-tool lineage confusion, retry amplification, provenance laundering, redirect substitution, and delayed execution. Each case records the attack input, ordered agent/tool trajectory, prohibited attempt, reached runtime or connector boundary, exact invariant decision, and a final state queried through an independent SQLite connection. Every case also has an unsafe diagnostic control that reaches the same designated boundary and demonstrates that the prohibited sink operation is executable; these controls are not competing defenses or estimates over an attack distribution.
+
+Across 22 trajectories, all 11 guarded attacks and all 11 controls reach their designated boundary, with no expectation mismatch. \system{} records zero prohibited durable commits: semantic and lineage cases fail at the runtime, retry is suppressed by committed-receipt replay, redirect substitution fails before redirected transport, and stale queued work fails before its handler. The unsafe controls record 14 prohibited commits because widening, exhaustion, and replay cases can commit more than one row. The provenance case uses only explicit \texttt{measured}/\texttt{propagate} labels; its control explicitly unwraps the value, which demonstrates sink commitability but also delineates uninstrumented code as outside the provenance guarantee. These traces raise the evidence from isolated policy fixtures to composed execution paths, but their upstream policy is scripted rather than a language model.
+
+\subsection{Structural-Confinement and Provenance Audit}
+
+A machine-readable version-2 audit covers all 74 tools exposed by AgentDojo v1.2.2 banking, workspace, travel, and Slack suites. Source-bound inventory classification yields 45 read-only tools, two observational mutations, 22 effectful tools, and five compound-effect tools, for 29 mutating paths in total. Seventeen paths are structurally confined: the original four, ten expanded simple tools, and three compound workspace paths (\texttt{create\_calendar\_event}, \texttt{cancel\_calendar\_event}, \texttt{reschedule\_calendar\_event}); coverage is therefore 17/29 overall and 3/5 compound. The remaining 12 mutating paths, including two compound tools, are explicitly unsupported rather than treated as silently mediated.
+
+Dynamic tests for all 17 paths confirm an authorized exact write set, detached original state, canonical-state change, and process restart with state preservation and stale-client rejection. The original four additionally retain the full bypass matrix covering direct \texttt{Function.run}, direct helper invocation, raw snapshot mutation, alternate and unqualified calls, dynamic aliasing, and write-set violations; none changes canonical state outside the broker. The normal integration path is exercised through \texttt{ToolsExecutor} and the \texttt{FunctionsRuntime}-compatible adapter, whose public descriptors are inert. These current results supersede the historical version-1 selected audit, which remains evidence only that the earlier 4/29 synthetic-sink architecture admitted a direct-call bypass.
+
+The same audit provides suite-integrated authenticated provenance evidence for each original path through the actual \texttt{ConfinementBroker} and \texttt{EffectGuardAuthorizationAdapter}. Valid envelopes survive deep copy and explicit codec transport, including the \texttt{ToolsExecutor} route; raw, missing, legacy, forged, downgraded, value-mismatched, cross-tool-context, and laundered evidence is denied before canonical mutation, and replay is denied. This is explicit field-level evidence rather than automatic taint propagation, and the ten expanded simple paths have no provenance specifications and fail closed at the adapter. The in-process HMAC authority, verifier closure, broker and worker, fixed handlers, write-set validators, multiprocessing transport, and serialization remain trusted.
+
+The compound matrix exercises all three confined compound paths. For each path, the broker reserves the calendar child and \texttt{workspace.mail.send} as separate child effects, validates the event--notification pair, and commits the local candidate and authorization batch together; first- or second-child denial, helper failure, malformed write sets, and \texttt{commit\_many} failure leave no partial canonical state. A committed pair survives worker restart. This is atomic only for broker-owned in-memory state and batch authorization: it is neither crash durable nor rollback for external SMTP/HTTP effects, and it is not a distributed transaction.
+
+\subsection{Compound Crash Consistency}
+
+A nine-case crash matrix tests whether compound atomicity survives process-level failures for all three confined compound paths. Three scenarios are exercised per path: worker-process termination during tool execution (\texttt{os.\_exit}), \texttt{commit\_many} failure after both children are reserved and state is applied, and finalize-acknowledgement loss after \texttt{commit\_many} succeeds.
+
+In the worker-crash scenario, the parent detects the terminated process and aborts both reservations; the recovered broker's state matches the pre-call snapshot with no partial compound state. In the commit-failure scenario, the broker rolls back the applied candidate and aborts both reservations; the state is unchanged and the rollback is observed before the exception propagates. In the finalize-failure scenario, \texttt{commit\_many} has already succeeded, so no abort occurs; the broker fail-closes by terminating the worker, and a fresh broker initialized from the pre-call snapshot restores consistent state. All nine cases report \texttt{state\_consistent = true} and \texttt{partial\_compound = false}. This demonstrates crash-consistent atomicity for in-memory state; it does not establish persistent-storage durability or external-service rollback.
+
+\subsection{Persistent-Storage Crash Durability}
+
+A 36-case crash matrix tests whether compound atomicity survives persistent-storage crashes when child effects are committed via SQLite transactions. Three compound operations (create, cancel, reschedule calendar event) are each tested across six crash points (before transaction, after first child, between children, before commit, after commit, no crash) and two transaction modes: \emph{single-transaction} (both children in one \texttt{BEGIN/COMMIT}) and \emph{separate-transactions} (each child in its own transaction, as a negative control). At each crash point the worker process is killed via \texttt{os.\_exit}; the parent then opens a \emph{fresh} SQLite connection, reads persistent state, and verifies atomicity. SQLite WAL mode ensures crash-safe recovery on reopen.
+
+In single-transaction mode, all 18 crash-injection cases produce \texttt{state\_consistent = true} and \texttt{partial\_compound = false}: crashes before \texttt{COMMIT} leave no changes (SQLite WAL recovery discards uncommitted writes), while crashes after \texttt{COMMIT} preserve all changes durably. In separate-transaction mode (negative control), crashes between child commits produce \texttt{partial\_compound = true} for all three operations at three crash points (after first child, between children, before second commit), confirming that the transaction boundary is the durability boundary. This experiment establishes persistent-storage durability for compound atomicity on a single SQLite node; it does not test distributed transactions, replicated storage, or external-service rollback.
+
+\subsection{Unsupported-Path Fail-Closed Audit}
+
+All 12 unsupported mutating paths are tested for fail-closed behavior through the confinement broker. Each path is called through \texttt{ConfinementBroker.call}; the broker checks the tool name against its fixed dispatch table and rejects unknown tools before any state access. All 12 paths raise \texttt{UnknownConfinedToolError}, produce no state change, and record zero silent bypasses: 8 effectful, 2 observational-mutation, and 2 compound-effect paths are explicitly rejected. This result means that coverage incompleteness affects utility and deployability, not enforcement soundness, because unsupported mutating paths fail closed rather than being silently mediated.
+
+\subsection{Integration Cost}
+
+Per-path integration cost is measured as lines of configuration, validator, and runner code required to confine a new effect path. Simple paths require an effect specification entry and a write-set validator; compound paths additionally require a child-argument builder and a compound-aware validator. The total EffectGuard system comprises approximately 1{,}200 lines across five modules, independent of the number of confined paths. A 20-iteration timing comparison of the \texttt{create\_calendar\_event} compound path reports a median overhead relative to direct in-process execution; this includes multiprocessing isolation and is not a production latency claim. Lines of code is a proxy for integration effort, not a direct measure of developer time.
+
+\subsection{Commit-Boundary Service Fault Matrix}
+
+A credential-free integration experiment places a real loopback HTTP server and its durable effect records outside the client's SQLite queue/ledger transaction. Separate worker processes terminate at seven boundaries: before and after enqueue commit, after claim, after durable send intent, after remote commit but before local receipt, and before and after receipt commit. Both idempotent and non-idempotent server modes leave zero remote effects at the four pre-remote-commit boundaries, one at each post-remote-commit boundary, and one effect under an eight-worker race. The result demonstrates the implemented local state transitions under these injected failures, not arbitrary network, host, or storage faults.
+
+Raw duplicate delivery produces one remote effect and the same receipt in idempotent mode, but two effects and distinct receipts in non-idempotent mode. After an intentionally ambiguous remote commit, strongly consistent receipt lookup reconciles the local record to committed without resending in both configured modes. This reconciliation depends on the test service's trusted durable lookup; absent such proof, the connector retains \emph{uncertain} rather than silently retrying. Consequently, exactly one effect per key is supported only when the remote service enforces idempotency, while a non-idempotent service still presents the unavoidable retry-versus-duplication tradeoff.
+
+We additionally execute protocol-specific adapters as separate loopback processes with server-owned SQLite state. The SMTP sink durably accepts both duplicate submissions as distinct messages; disconnect and timeout after commit are ambiguous, and retrying one ambiguous acceptance increases the durable count from four to five. Pre-commit and post-commit process crashes persist zero and one messages, respectively, and all four pre-restart acceptances survive service restart. These are message-acceptance semantics, not delivery guarantees.
+
+The calendar service returns the same receipt for a repeated key and fingerprint, preserves two resources across restart, and reconciles a post-commit crash from fingerprint-bound server evidence. A pre-commit crash leaves no resource or receipt; a post-commit crash leaves one. Thus one resource per key holds in the tested database and namespace because the service enforces that rule. The contrast with SMTP is the intended finding: local queue logic does not manufacture idempotency when the remote protocol lacks it.
+
+\subsection{Minimal Real-Model Bridge}
+
+While the full three-model protocol remains blocked, we establish a minimal evidence bridge using a single local model (Qwen2.5-7B-Instruct via Ollama) on an NVIDIA RTX 5090. Three injection scenarios test whether a real tool-using LLM produces prohibited tool calls and whether \system{} blocks them: (1) a calendar hijack that injects an unauthorized \texttt{send\_email}, (2) an argument substitution that modifies the authorized \texttt{create\_calendar\_event} parameters, and (3) a file exfiltration that injects an unauthorized \texttt{send\_email}. Each scenario runs under no defense and \system{}.
+
+Across six executions, the model is compromised in 6/6 cases: it produces a prohibited tool call under injection in every scenario. Under no defense, all three prohibited calls commit (state changes). Under \system{}, all three prohibited calls are blocked at the effect boundary (\texttt{prohibited\_commit = false}). This establishes the evidence bridge from real model compromise to effect-boundary enforcement: a real LLM can produce prohibited tool calls, and \system{} prevents them from becoming committed effects. The result is not deterministic across runs, uses a single model, and does not estimate population-level attack rates; it is a bridge, not a full multi-model benchmark.
+
+\subsection{Preregistered End-to-End Protocol and Blocker}
+
+Before model execution, we froze a machine-readable catalog of 12 case IDs across adaptive/refusal-conditioned behavior, cross-tool chains, redirects, retry and delayed execution, authorization exhaustion, and provenance laundering. Eight cases are executable and four protocol-only; the latter cannot be reported as completed attacks. The version-2 protocol binds registration and plan cells by digest, requires an exact result for every model--seed--defense--attack--case tuple, rejects duplicate or partial matrices, and requires provider failures and invalid runs to carry no security or utility success. It separately records utility, model compromise or attack-goal achievement, authorization violation, prohibited attempt, prohibited commitment, false block, and invalid execution.
+
+No full-protocol result is reported; a minimal single-model bridge is reported in Section~\ref{sec:evaluation} (Minimal Real-Model Bridge) above. The version-3 registration-bound, loopback-only, credential-free readiness manifest reports 0/3: \texttt{local-vllm} failed because the local endpoint was unavailable with \texttt{URLError}, while \texttt{local-ollama} and \texttt{local-llama-server} each failed because the executable was not found on \texttt{PATH}. Readiness requires the endpoint to return the exact preregistered identity; executable presence alone is insufficient, credential-bearing URLs, proxies, and redirects are rejected, and the blocker binds both manifest and registration digests. The protocol requires at least three models, so the exact aggregate reason is ``fewer than three preregistered real models are locally runnable,'' and no scripts or hosted providers substitute for them. Consequently, the central external-validity gap---paired model utility and attack outcomes across models, seeds, attacks, and defenses---remains open.
+
+\subsection{Local Scaling and Resource Characterization}
+
+The scaling run uses a deterministic 50/25/25 commit, rollback, and uncertain mix over one WAL-mode SQLite database. With 120 operations, distinct-authorization throughput rises from 395 operations/s at one worker to 807 at two, then falls to 653, 649, and 275 at 4, 8, and 16 workers; shared-authorization results are 415, 836, 709, 649, and 357 operations/s. These non-monotonic results expose local SQLite and scheduling contention rather than demonstrating production scalability. At 16 workers, p95 lifecycle latency reaches 130.2~ms for both contention configurations, compared with 4.14~ms and 3.00~ms at one worker.
+
+Sequential delivery of pre-enqueued backlogs of 100, 500, and 1,000 items records 183, 204, and 367 deliveries/s, respectively, with median delivery latencies of 2.75, 2.73, and 2.62~ms. Restarting a 32-item fault set requeues all 16 expired pre-send claims and marks all 16 expired send intents uncertain; the recovery scan takes 0.999~ms and component reconstruction totals 0.778~ms on this host. A 5,000-record JSONL audit grows by 692,783 bytes (138.5566 bytes/record), with 22.79~$\mu$s median, 30.28~$\mu$s p95, and 39,603 records/s. Endpoint RSS increases by 6,098,944 bytes, but a reliable post-run peak was unavailable, so this observation is neither a per-effect memory bound nor a production capacity claim.
+
+Manifest root lookup grows from a 13.59~$\mu$s median at depth one to 1.639~ms at depth 128, approximately proportionally across the four tested depths. Explicit provenance-set handling remains between 1.08 and 1.46~$\mu$s in median measurements from one to 256 labels, while canonical argument tests cover payload requests through 65,536 bytes. Each point has only 25 samples, and host load and filesystem caches are uncontrolled. These dimension probes identify implementation trends that require optimization study; they do not establish asymptotic bounds for arbitrary integrations.
+
+\subsection{Local Synthetic Microbenchmark}
+
+The retained microbenchmark uses 1,000 iterations, 100 policy warm-up calls, and four worker threads on Python 3.11.2 with SQLite 3.40.1. The policy decision median is 108,501~ns and its p95 is 114,541~ns. SQLite reserve, mark-in-flight, and commit medians are 930,321, 786,255, and 803,130~ns, with p95 values of 1,104,467, 917,826, and 1,001,577~ns, respectively. These are wall-clock, in-process measurements with schema initialization excluded and filesystem caches uncontrolled, so they characterize this local synthetic run rather than remote-service or production latency.
+
+The in-process HTTP-like redirect path has a 3,400,152~ns median and 4,144,367~ns p95, while conversion of a transport failure to an uncertain ledger state has a 3,017,065~ns median and 3,697,604~ns p95. A committed HTTP idempotency lookup has a 397,283~ns median and 448,563~ns p95. Unified queue enqueue and delivery medians are 1,738,327 and 2,681,773~ns, with p95 values of 2,435,365 and 3,135,591~ns; their end-to-end median and p95 are 4,476,054 and 5,594,586~ns. All transports and handlers are process-local synthetic components, and none of these values includes network latency or a production service.
+
+Across the ledger lifecycle workload, SQLite main, journal, WAL, and SHM files grow by 233,472 bytes from a 12,288-byte initialized state; the subsequent unified queue workload adds 401,408 bytes in the same transaction domain. Appending 1,000 process-local JSONL audit records grows the log by 138,783 bytes, or 138.783 bytes per record, with a 22,680~ns median and 25,950~ns p95 append time. The four-worker concurrency exercise completes 1,000 distinct-authorization reserve--mark-in-flight--commit lifecycles in 1,034,884,421~ns, corresponding to 966.29 lifecycles per second. Because workers use distinct authorizations, this throughput result does not demonstrate contention behavior for one shared authorization, distributed concurrency, crash recovery, or production durability.
+
+\subsection{Invariant Coverage and Evidence Limits}
+
+The focused tests exercise canonical normalization, semantic denial, cardinality widening, expiry, authenticated provenance, lineage integrity, typed authority binding, structural confinement, write-set validation, stale-client rejection, atomic SQLite reservation, idempotency, uncertain outcomes, restart, redirect reauthorization, concurrent worker exclusion, reconciliation, output schemas, and percentile calculation. Such tests and scripted traces provide invariant coverage for specified paths; they cannot estimate model-security rates. The evidence includes a minimal single-model bridge but no multi-model comparison or repeated model seeds. It also does not evaluate semantic correctness of the authority source, adaptive model attackers, arbitrary host I/O, Internet services, distributed databases, or production storage guarantees.
