@@ -43,7 +43,7 @@ COMMIT_AUTHOR_NAME="effectguard-bot"
 COMMIT_AUTHOR_EMAIL="bot@effectguard.local"
 
 # per-model wall-clock budget (seconds). Pilot is short; full is generous.
-PILOT_PER_MODEL_TIMEOUT=3600      # 1 hour (pilot matrix is tiny)
+PILOT_PER_MODEL_TIMEOUT=1500      # 25 min (pilot matrix is tiny; caps hangers fast)
 FULL_PER_MODEL_TIMEOUT=86400      # 24 hours (full matrix is thousands of execs)
 
 DEFAULT_P01_MODELS=(gpt-4o gemini-2.5-flash claude-sonnet-4-5-20250929 qwen3-max)
