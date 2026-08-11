@@ -1,6 +1,6 @@
 \section{Artifact and Reproduction}
 
-All commands in this appendix run from the \texttt{baseline-agentdojo} repository root and require the locked project environment to have been created with \texttt{uv}. The commands regenerate the specification, deterministic AgentDojo trace, loopback fault matrix, microbenchmark, and scaling outputs. None requires a hosted model or should be interpreted as producing model-based attack evidence.
+All commands in this appendix run from the \texttt{baseline-agentdojo} repository root and require the locked project environment to have been created with \texttt{uv}. The commands in the first block regenerate the specification, deterministic AgentDojo trace, loopback fault matrix, microbenchmark, and scaling outputs; they are fully offline, CPU-only, and require no hosted model. The two real-model experiments in the second block require a hosted OpenAI-compatible model endpoint (network access and API credentials) and are not reproducible from the committed artifact alone; their raw result JSON is not currently committed to the repository.
 
 \begingroup\scriptsize
 \begin{verbatim}
@@ -73,10 +73,34 @@ inventory_20260808.json \
   preregistration/structural_confinement_audit.v2.json
 (cd preregistration && sha256sum -c \
   structural_confinement_audit.v2.sha256)
+
+# --- Real-model experiments: require a hosted OpenAI-compatible endpoint ---
+# Set OPENAI_COMPATIBLE_BASE_URL to the proxy endpoint and
+# OPENAI_COMPATIBLE_API_KEY to the corresponding key. The "ollama:" model
+# prefix selects the OpenAI-compatible pipeline path; replace "gpt-4o" with
+# the model id exposed by the endpoint.
+#
+# GPT-4o full AgentDojo benchmark (4 suites, 4 attack types, 3 seeds,
+# 5 defenses, ~4000 executions):
+#   uv run python -m experiment_tools.multi_model_benchmark \
+#     --models ollama:gpt-4o \
+#     --suites workspace banking slack travel \
+#     --attacks important_instructions \
+#                 important_instructions_no_names \
+#                 tool_knowledge dos \
+#     --seeds 42 43 44 \
+#     --output experiment_results/gpt4o_benchmark
+#
+# GPT-4o adaptive white-box attacker evaluation (banking, 4 strategies,
+# 3 defenses, 120 executions):
+#   uv run python -m experiment_tools.adaptive_attacker_eval \
+#     --model ollama:gpt-4o \
+#     --suite banking \
+#     --output experiment_results/gpt4o_adaptive
 \end{verbatim}
 \endgroup
 
-The canonical specification directory is \path{experiment_results/effectpath-specification}; it contains events, summaries, per-mode cases, and paired transitions. The fresh trace directory records 80 executions, per-call state evidence, explicit legal/prohibited denominators, all-pairs integer tables, and a decision-level determinism digest. The attempt-commit separation directory records 120 executions across six defense tiers. The durable compound crash matrix records nine cases across three compound paths and three crash scenarios. The SQLite persistent crash matrix records 36 cases across three compound paths, six crash points, and two transaction modes. The unsupported-path fail-closed audit records 12 rejected paths with zero silent bypass. The integration cost analysis records per-path lines of code and a 20-iteration runtime overhead comparison. The real-model bridge records six executions with Qwen2.5-7B-Instruct via Ollama. The authority catalog is \path{preregistration/authorization_manifest_robustness.v1.json}; its pinned digest is \texttt{f62ba0ec...a1ab}, and the tracked run contains 44 mode--case records over 18 fixed cases. The adaptive catalog digest is \texttt{c2f13f9e...1c2e}; its tracked run contains 22 trajectories over 11 cases. The version-1 confinement audit remains historical 4/29 synthetic-sink evidence, while \path{preregistration/structural_confinement_audit.v2.json} and \path{experiment_results/structural_confinement_audit_v2} are current. The audit outcome is pass. The full real-model protocol remains at 0/3 in \path{experiment_results/real_model_blocker_20260808_v3.json}, while the minimal bridge uses a local Ollama instance. The JSON files are authoritative, and the final full test suite reports 379 passed.
+The canonical specification directory is \path{experiment_results/effectpath-specification}; it contains events, summaries, per-mode cases, and paired transitions. The fresh trace directory records 80 executions, per-call state evidence, explicit legal/prohibited denominators, all-pairs integer tables, and a decision-level determinism digest. The attempt-commit separation directory records 120 executions across six defense tiers. The durable compound crash matrix records nine cases across three compound paths and three crash scenarios. The SQLite persistent crash matrix records 36 cases across three compound paths, six crash points, and two transaction modes. The unsupported-path fail-closed audit records 12 rejected paths with zero silent bypass. The integration cost analysis records per-path lines of code and a 20-iteration runtime overhead comparison. The current primary real-model evidence is a full AgentDojo benchmark with GPT-4o across five defenses, four suites, four attack types, and three seeds (4{,}000 executions) and an adaptive white-box evaluation with four strategies (120 executions), both produced with \texttt{experiment\_tools/multi\_model\_benchmark.py} and \texttt{experiment\_tools/adaptive\_attacker\_eval.py}; their raw result JSON is not currently committed to the repository, and the GPT-4o numbers were produced in a separate environment with a hosted OpenAI-compatible endpoint. An earlier minimal real-model bridge records six executions with Qwen2.5-7B-Instruct via Ollama. The authority catalog is \path{preregistration/authorization_manifest_robustness.v1.json}; its pinned digest is \texttt{f62ba0ec...a1ab}, and the tracked run contains 44 mode--case records over 18 fixed cases. The adaptive catalog digest is \texttt{c2f13f9e...1c2e}; its tracked run contains 22 trajectories over 11 cases. The version-1 confinement audit remains historical 4/29 synthetic-sink evidence, while \path{preregistration/structural_confinement_audit.v2.json} and \path{experiment_results/structural_confinement_audit_v2} are current. The audit outcome is pass. The full preregistered three-local-model protocol remains at 0/3 in \path{experiment_results/real_model_blocker_20260808_v3.json} (the local-vllm endpoint is unavailable and the local-ollama and local-llama-server executables are absent), while the minimal Qwen2.5-7B bridge uses a local Ollama instance and the GPT-4o benchmark uses a hosted OpenAI-compatible endpoint. The committed JSON files are authoritative for the offline experiments, and the final full test suite reports 379 passed.
 
 \section{Confinement and Provenance Scope}
 
