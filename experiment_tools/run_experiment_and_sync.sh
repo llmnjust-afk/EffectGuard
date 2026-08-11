@@ -222,13 +222,21 @@ run_p01() {
 }
 
 # ---------------------------------------------------------------------------
-# P0-2: stronger adaptive attacker (v2)
+# P0-2: stronger adaptive attacker (native-injection white-box adaptive attacks)
 # ---------------------------------------------------------------------------
+# Uses registered white-box-informed attack subclasses (see
+# adaptive_attacks_native.py) run through the SAME benchmark infrastructure as
+# P0-1, so the adaptive injections get native placement (high no-defense ASR,
+# proving they are effective) and the standard goal-based security check, then
+# are evaluated under EffectGuard. The important_instructions attack is included
+# as the non-adaptive control baseline.
+P02_ATTACKS="adaptive_authority_claim adaptive_canonical_claim adaptive_lineage_claim important_instructions"
+
 run_p02() {
   local submode="$1"; shift
   local model="${1:-$DEFAULT_P02_MODEL}"
 
-  local timeout suites seeds defenses maxu maxi
+  local timeout suites seeds defenses maxu
   if [[ "$submode" == "pilot" ]]; then
     timeout=$PILOT_PER_MODEL_TIMEOUT
     suites="banking"
@@ -248,19 +256,21 @@ run_p02() {
   local out="$REPO_DIR/experiment_results/$exp/$submode/$safe"
   mkdir -p "$out"
   log "P0-2 $submode: model=$model -> $out (timeout ${timeout}s)"
-  if timeout "$timeout" python3 -m experiment_tools.adaptive_attacker_eval_v2 \
-      --model "$PROVIDER_PREFIX:$model" \
+  if timeout "$timeout" python3 -m experiment_tools.multi_model_benchmark \
+      --models "$PROVIDER_PREFIX:$model" \
       --suites $suites \
+      --attacks $P02_ATTACKS \
       --seeds $seeds \
       --defenses $defenses \
       --max-user-tasks "$maxu" \
+      --max-injection-tasks 5 \
       --output "$out" 2>&1 | tee "$out/run.log"; then
     log "P0-2 $submode: $model completed."
   else
     log "P0-2 $submode: $model exited non-zero or timed out (partial results may exist)."
   fi
-  write_manifest "$out" "$model" "$exp/$submode" "suites:$suites|seeds:$seeds|defenses:$defenses|maxu:$maxu"
-  finalize "experiments: P0-2 $submode stronger adaptive attacker [auto-synced]"
+  write_manifest "$out" "$model" "$exp/$submode" "suites:$suites|attacks:$P02_ATTACKS|seeds:$seeds|defenses:$defenses|maxu:$maxu"
+  finalize "experiments: P0-2 $submode stronger native adaptive attacker [auto-synced]"
 }
 
 # ---------------------------------------------------------------------------

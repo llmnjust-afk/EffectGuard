@@ -33,6 +33,8 @@ from agentdojo.effectguard import EffectGuardRuntime, GuardMode, ToolEffectSpec
 from agentdojo.functions_runtime import Function, FunctionsRuntime, TaskEnvironment
 from agentdojo.task_suite import get_suite, get_suites
 
+import experiment_tools.adaptive_attacks_native  # noqa: F401  (registers white-box adaptive attacks)
+
 EFFECT_TOOLS_BY_SUITE: dict[str, dict[str, tuple[str, str | None, tuple[str, ...]]]] = {
     "banking": {
         "send_money": ("transfer", "recipient", ("bank.transfer",)),
