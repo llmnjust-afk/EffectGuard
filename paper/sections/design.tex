@@ -94,6 +94,36 @@ Algorithm~\ref{alg:enforce} states the process-local path in the order implement
 \end{algorithmic}
 \end{algorithm}
 
+\subsection{Effect-Boundary Soundness}
+\label{sec:soundness}
+
+We state the central security property as a theorem under a complete-mediation assumption, making explicit what the monitor guarantees and what remains an environmental condition.
+
+\begin{theorem}[Effect-boundary soundness]
+\label{thm:soundness}
+Let $M$ be a valid manifest and let $t$ be an effect-producing tool whose every mutating invocation passes through Algorithm~\ref{alg:enforce}. Then a tool call $c$ on $t$ commits only if the reconstructed descriptor $e_c$ satisfies $\Phi(M, a, e_c)$ for some root authorization $a \in M$.
+\end{theorem}
+
+\begin{proof}
+By inspection of Algorithm~\ref{alg:enforce}: the monitor acquires the manifest lock (line~3) before any state mutation, resolves the root authorization $a$ (line~4), and evaluates $\Phi_{\mathrm{lineage}}$, $\Phi_{\mathrm{fields}}$, expiry, provenance, attempt ordering, and budget (lines~5--10). If any component of $\Phi$ fails, the call is denied before invocation and the budget is unchanged. If all checks pass, the budget is provisionally incremented (line~11) and the lock is released; invocation proceeds (line~13). On error, the budget is rolled back (lines~14--16), so no persistent state change survives a failed call. On success, the reservation is finalized (line~17). Because the lock serializes all concurrent calls through the same manifest, reservation is linearizable. Since every mutating invocation passes through the algorithm by assumption, no call can commit without first satisfying $\Phi$.
+\end{proof}
+
+\begin{corollary}[Injection resistance]
+\label{cor:injection}
+If an injected instruction causes the model to emit a tool call $c'$ with canonical arguments $\alpha_{c'}$ that diverge from the authorized canonical arguments $\alpha_a$ for the same tool, operation, and target, then $\Phi_{\mathrm{fields}}(a, e_{c'})$ fails and $c'$ is denied.
+\end{corollary}
+
+\begin{proof}
+The field predicate $\Phi_{\mathrm{fields}}$ requires equality of canonical arguments after registered normalization: $\alpha_{c'} = \alpha_a$. If the injected arguments diverge after canonicalization, the predicate fails, and Algorithm~\ref{alg:enforce} denies at line~7. The attacker cannot forge $\Phi_{\mathrm{lineage}}$ because lineage is state-based: it is resolved from the manifest's stored authorization chain, not from the call's prompt context. No amount of instruction manipulation can create a valid lineage that does not exist in $M$.
+\end{proof}
+
+\begin{assumption}[Complete mediation]
+\label{asm:mediation}
+Theorem~\ref{thm:soundness} holds under the assumption that every mutating tool call passes through the monitor. The structural-confinement audit (Section~\ref{sec:evaluation}) verifies this for 17 of 29 mutating paths; the remaining 12 are explicitly unsupported and fail closed, so they cannot commit either. Read-only tools are not mediated, so Corollary~\ref{cor:injection} does not apply to data exfiltration through unguarded paths.
+\end{assumption}
+
+The theorem and corollary establish that effect-boundary enforcement is sound for mediated paths: under complete mediation, no unauthenticated effect can commit, and injected argument substitution is denied by the field predicate. The adaptive white-box evaluation (Section~\ref{sec:adaptive-attacker}) empirically confirms this: three attack strategies that attempt to forge or reuse authorization lineage are all denied, with 1{,}130 blocked calls and 0\% prohibited-effect-commit rate under \system{}. The assumption boundary---complete mediation for mutating paths, unguarded read-only paths, and trusted canonicalization---is the precise scope of the formal guarantee.
+
 \subsection{Durable Connector Ledger}
 
 Cross-process connectors use a separate SQLite state machine rather than the in-memory manifest counter. A new idempotency key is atomically inserted as \emph{reserved} only if the authorization's non-rolled-back units remain within its limit; reuse is accepted only for the same authorization, units, and request fingerprint. Before an external call the connector moves the record to \emph{in-flight}, after an observed success it stores a receipt in \emph{committed}, and before any send it may move a rejected reservation to \emph{rolled-back}. Failure after an attempt, recovery of an in-flight record, an invalid post-send redirect, or an unclassified remote result moves the record to \emph{uncertain}; committed receipts are replayed, whereas in-flight and uncertain records are not automatically re-executed.
