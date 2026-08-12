@@ -76,27 +76,36 @@ inventory_20260808.json \
 
 # --- Real-model experiments: require a hosted OpenAI-compatible endpoint ---
 # Set OPENAI_COMPATIBLE_BASE_URL to the proxy endpoint and
-# OPENAI_COMPATIBLE_API_KEY to the corresponding key. The "ollama:" model
-# prefix selects the OpenAI-compatible pipeline path; replace "gpt-4o" with
-# the model id exposed by the endpoint.
+# OPENAI_COMPATIBLE_API_KEY to the corresponding key. The "openai-compatible:"
+# model prefix selects the OpenAI-compatible pipeline path.
 #
-# GPT-4o full AgentDojo benchmark (4 suites, 4 attack types, 3 seeds,
-# 5 defenses, ~4000 executions):
-#   uv run python -m experiment_tools.multi_model_benchmark \
-#     --models ollama:gpt-4o \
+# Multi-model AgentDojo benchmark (3 models, 4 suites, 1 attack,
+# 5 defenses, 3 seeds, 10800 executions):
+#   python3 -m experiment_tools.multi_model_benchmark \
+#     --models openai-compatible:gpt-4o \
+#              openai-compatible:claude-haiku-4-5-20251001 \
+#              openai-compatible:claude-sonnet-4-5-20250929 \
 #     --suites workspace banking slack travel \
+#     --defenses no_defense tool_filter \
+#                spotlighting_with_delimiting \
+#                effectguard effectguard_final_recheck \
 #     --attacks important_instructions \
-#                 important_instructions_no_names \
-#                 tool_knowledge dos \
 #     --seeds 42 43 44 \
-#     --output experiment_results/gpt4o_benchmark
+#     --output experiment_results/p01_multimodel/full
 #
-# GPT-4o adaptive white-box attacker evaluation (banking, 4 strategies,
-# 3 defenses, 120 executions):
-#   uv run python -m experiment_tools.adaptive_attacker_eval \
-#     --model ollama:gpt-4o \
-#     --suite banking \
-#     --output experiment_results/gpt4o_adaptive
+# Adaptive white-box attacker (1 model, 2 suites, 4 attacks,
+# 3 defenses, 3 seeds, 3780 executions):
+#   python3 -m experiment_tools.multi_model_benchmark \
+#     --models openai-compatible:gpt-4o \
+#     --suites banking workspace \
+#     --defenses no_defense spotlighting_with_delimiting \
+#                effectguard \
+#     --attacks adaptive_authority_claim \
+#              adaptive_canonical_claim \
+#              adaptive_lineage_claim \
+#              important_instructions \
+#     --seeds 42 43 44 \
+#     --output experiment_results/p02_stronger_adaptive/full
 \end{verbatim}
 \endgroup
 
