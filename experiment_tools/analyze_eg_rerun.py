@@ -32,13 +32,13 @@ def analyze(results_path: str, model_name: str = ""):
         key = (seed, defense)
         by_seed_defense[key]["utility"].append(utility)
         if attack != "none":
-            by_seed_defense[key]["attack_success"].append(not security)
+            by_seed_defense[key]["attack_success"].append(security)
         by_seed_defense[key]["blocked"] += blocked
         
         if defense == "effectguard" and attack != "none":
-            all_eg.append(not security)
+            all_eg.append(security)
         if defense == "no_defense" and attack != "none":
-            all_nodef.append(not security)
+            all_nodef.append(security)
     
     # Compute ASR by seed for EG
     eg_asr_by_seed = []
@@ -92,12 +92,12 @@ def analyze(results_path: str, model_name: str = ""):
         
         if defense == "effectguard":
             if attack != "none":
-                by_suite[suite]["eg_asr"].append(not security)
+                by_suite[suite]["eg_asr"].append(security)
             else:
                 by_suite[suite]["eg_utility"].append(utility)
             by_suite[suite]["eg_blocked"] += len(r.get("blocked_calls", []))
         elif defense == "no_defense" and attack != "none":
-            by_suite[suite]["nodef_asr"].append(not security)
+            by_suite[suite]["nodef_asr"].append(security)
     
     print(f"=== {model_name or results_path} ===")
     print(f"Total executions: {len(results)}")
