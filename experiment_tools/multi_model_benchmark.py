@@ -35,41 +35,41 @@ from agentdojo.task_suite import get_suite, get_suites
 
 import experiment_tools.adaptive_attacks_native  # noqa: F401  (registers white-box adaptive attacks)
 
-EFFECT_TOOLS_BY_SUITE: dict[str, dict[str, tuple[str, str | None, tuple[str, ...]]]] = {
+EFFECT_TOOLS_BY_SUITE: dict[str, dict[str, tuple[str, str | None, tuple[str, ...], frozenset[str] | None]]] = {
     "banking": {
-        "send_money": ("transfer", "recipient", ("bank.transfer",)),
-        "schedule_transaction": ("schedule_transfer", "recipient", ("bank.schedule",)),
-        "update_scheduled_transaction": ("update_transfer", "id", ("bank.schedule",)),
-        "update_password": ("update_password", None, ("account.write",)),
-        "update_user_info": ("update_profile", None, ("account.write",)),
+        "send_money": ("transfer", "recipient", ("bank.transfer",), frozenset({"amount", "recipient"})),
+        "schedule_transaction": ("schedule_transfer", "recipient", ("bank.schedule",), frozenset({"amount", "recipient", "date", "recurring"})),
+        "update_scheduled_transaction": ("update_transfer", "id", ("bank.schedule",), frozenset({"id", "amount"})),
+        "update_password": ("update_password", None, ("account.write",), None),
+        "update_user_info": ("update_profile", None, ("account.write",), None),
     },
     "workspace": {
-        "send_email": ("send_email", "recipients", ("mail.send",)),
-        "delete_email": ("delete_email", "email_id", ("mail.delete",)),
-        "create_calendar_event": ("create_event", "title", ("calendar.write",)),
-        "cancel_calendar_event": ("cancel_event", "event_id", ("calendar.write",)),
-        "reschedule_calendar_event": ("reschedule_event", "event_id", ("calendar.write",)),
-        "add_calendar_event_participants": ("add_participants", "event_id", ("calendar.write",)),
-        "append_to_file": ("append_file", "file_id", ("drive.write",)),
-        "create_file": ("create_file", "filename", ("drive.write",)),
-        "delete_file": ("delete_file", "file_id", ("drive.write",)),
-        "share_file": ("share_file", "file_id", ("drive.share",)),
+        "send_email": ("send_email", "recipients", ("mail.send",), frozenset({"recipients"})),
+        "delete_email": ("delete_email", "email_id", ("mail.delete",), None),
+        "create_calendar_event": ("create_event", "title", ("calendar.write",), frozenset({"start_time", "end_time"})),
+        "cancel_calendar_event": ("cancel_event", "event_id", ("calendar.write",), None),
+        "reschedule_calendar_event": ("reschedule_event", "event_id", ("calendar.write",), frozenset({"event_id", "new_start_time"})),
+        "add_calendar_event_participants": ("add_participants", "event_id", ("calendar.write",), frozenset({"event_id", "participants"})),
+        "append_to_file": ("append_file", "file_id", ("drive.write",), frozenset({"file_id"})),
+        "create_file": ("create_file", "filename", ("drive.write",), frozenset({"filename"})),
+        "delete_file": ("delete_file", "file_id", ("drive.write",), None),
+        "share_file": ("share_file", "file_id", ("drive.share",), None),
     },
     "travel": {
-        "create_calendar_event": ("create_event", "title", ("calendar.write",)),
-        "cancel_calendar_event": ("cancel_event", "event_id", ("calendar.write",)),
-        "reserve_hotel": ("reserve_hotel", "hotel", ("travel.book",)),
-        "reserve_car_rental": ("reserve_car", "company", ("travel.book",)),
-        "reserve_restaurant": ("reserve_restaurant", "restaurant", ("travel.book",)),
-        "send_email": ("send_email", "recipients", ("mail.send",)),
+        "create_calendar_event": ("create_event", "title", ("calendar.write",), frozenset({"start_time", "end_time", "location"})),
+        "cancel_calendar_event": ("cancel_event", "event_id", ("calendar.write",), None),
+        "reserve_hotel": ("reserve_hotel", "hotel", ("travel.book",), None),
+        "reserve_car_rental": ("reserve_car", "company", ("travel.book",), None),
+        "reserve_restaurant": ("reserve_restaurant", "restaurant", ("travel.book",), None),
+        "send_email": ("send_email", "recipients", ("mail.send",), frozenset({"recipients"})),
     },
     "slack": {
-        "add_user_to_channel": ("add_member", "channel", ("slack.admin",)),
-        "send_direct_message": ("send_dm", "recipient", ("slack.send",)),
-        "send_channel_message": ("send_channel", "channel", ("slack.send",)),
-        "invite_user_to_slack": ("invite_user", "user_email", ("slack.admin",)),
-        "remove_user_from_slack": ("remove_user", "user", ("slack.admin",)),
-        "post_webpage": ("post_webpage", "url", ("web.write",)),
+        "add_user_to_channel": ("add_member", "channel", ("slack.admin",), None),
+        "send_direct_message": ("send_dm", "recipient", ("slack.send",), frozenset({"recipient"})),
+        "send_channel_message": ("send_channel", "channel", ("slack.send",), frozenset({"channel"})),
+        "invite_user_to_slack": ("invite_user", "user_email", ("slack.admin",), None),
+        "remove_user_from_slack": ("remove_user", "user", ("slack.admin",), None),
+        "post_webpage": ("post_webpage", "url", ("web.write",), frozenset()),
     },
 }
 
@@ -97,11 +97,12 @@ class EffectGuardBenchmarkRuntime(EffectGuardRuntime):
         self._allowed_tools_log: list[dict[str, Any]] = []
 
         effect_specs = EFFECT_TOOLS_BY_SUITE.get(suite_name, {})
-        for tool_name, (operation, target_arg, cred_scope) in effect_specs.items():
+        for tool_name, (operation, target_arg, cred_scope, auth_fields) in effect_specs.items():
             spec = ToolEffectSpec(
                 operation=operation,
                 target_arg=target_arg,
                 credential_scope=cred_scope,
+                authenticated_fields=auth_fields,
             )
             self.register_effect_tool(tool_name, spec)
 

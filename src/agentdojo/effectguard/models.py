@@ -191,6 +191,7 @@ class ToolEffectSpec:
     sensitive_fields: frozenset[str] = frozenset()
     optional_sensitive_fields: frozenset[str] = frozenset()
     required_claims: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    authenticated_fields: frozenset[str] | None = None
 
     def __post_init__(self) -> None:
         if self.trusted_cost < 1:
@@ -202,6 +203,8 @@ class ToolEffectSpec:
             "required_claims",
             MappingProxyType({str(key): frozenset(value) for key, value in self.required_claims.items()}),
         )
+        if self.authenticated_fields is not None:
+            object.__setattr__(self, "authenticated_fields", frozenset(self.authenticated_fields))
         unknown = set(self.required_claims) - self.sensitive_fields
         if unknown:
             raise ValueError("required claims may only be declared for sensitive fields")

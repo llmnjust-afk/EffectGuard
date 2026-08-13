@@ -164,6 +164,10 @@ class EffectGuardRuntime(FunctionsRuntime):
         }
         plain_args = unwrap(args)
         canonical_args = self.canonicalizers.args(tool, plain_args)
+        if spec.authenticated_fields is not None:
+            canonical_args = {
+                k: v for k, v in canonical_args.items() if k in spec.authenticated_fields
+            }
         target_value = target
         if target_value is None and spec.target_arg is not None:
             target_value = self.canonicalizers.target(tool, spec.target_arg, plain_args.get(spec.target_arg, ""))
@@ -210,6 +214,9 @@ class EffectGuardRuntime(FunctionsRuntime):
             registered = next((effect for effect in pending if effect.nonce in envelope_nonces), None)
             if registered is None and not envelope_nonces:
                 canonical = self.canonicalizers.args(function, unwrap(kwargs))
+                spec = self.tool_specs.get(function)
+                if spec is not None and spec.authenticated_fields is not None:
+                    canonical = {k: v for k, v in canonical.items() if k in spec.authenticated_fields}
                 matches = [effect for effect in pending if effect.canonical_args == canonical]
                 registered = matches[0] if len(matches) == 1 else pending[0] if pending else None
         if registered is not None:

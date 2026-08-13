@@ -29,6 +29,12 @@ def canonicalize_value(value: Any) -> Any:
         return [canonicalize_value(item) for item in value]
     if isinstance(value, Decimal):
         return format(value.normalize(), "f")
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int):
+        return float(value)
+    if isinstance(value, float):
+        return value
     if isinstance(value, str):
         return value.strip()
     return value
