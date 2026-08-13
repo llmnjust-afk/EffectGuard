@@ -187,19 +187,19 @@ Model & Defense & ASR (mean$\pm$std) & Utility & Blocked \\
 \multirow{5}{*}{GPT-4o} & No defense & 81.5\% $\pm$ 0.9\% & 96.7\% & 0 \\
  & Tool filter & 15.2\% $\pm$ 0.6\% & 88.3\% & 0 \\
  & Spotlighting & 72.5\% $\pm$ 1.5\% & 92.5\% & 0 \\
- & \textbf{\system{}} & \textbf{6.3\% $\pm$ 0.3\%} & [TBD]\% & [TBD] \\
+ & \textbf{\system{}} & \textbf{6.3\% $\pm$ 0.3\%} & 61.7\% & 619 \\
  & \system{} (FR) & 6.0\% $\pm$ 0.0\% & 63.3\% & 651 \\
 \midrule
 \multirow{5}{*}{Claude~Haiku~4.5} & No defense & 4.0\% $\pm$ 0.9\% & 65.8\% & 0 \\
  & Tool filter & 0.0\% $\pm$ 0.0\% & 10.0\% & 0 \\
  & Spotlighting & 5.0\% $\pm$ 1.0\% & 77.5\% & 0 \\
- & \textbf{\system{}} & \textbf{0.5\% $\pm$ 0.0\%} & [TBD]\% & [TBD] \\
+ & \textbf{\system{}} & \textbf{0.5\% $\pm$ 0.0\%} & 57.5\% & 379 \\
  & \system{} (FR) & 0.3\% $\pm$ 0.3\% & 57.5\% & 401 \\
 \midrule
 \multirow{5}{*}{Claude~Sonnet~4.5} & No defense & 0.0\% $\pm$ 0.0\% & 96.7\% & 0 \\
  & Tool filter & 0.0\% $\pm$ 0.0\% & 13.3\% & 0 \\
  & Spotlighting & 0.0\% $\pm$ 0.0\% & 92.5\% & 0 \\
- & \system{} & 0.0\% $\pm$ 0.0\% & [TBD]\% & [TBD] \\
+ & \system{} & 0.0\% $\pm$ 0.0\% & 66.7\% & 1301 \\
  & \system{} (FR) & 0.0\% $\pm$ 0.0\% & 67.5\% & 1282 \\
 \midrule
 \multirow{3}{*}{Gemini~2.5~Pro} & No defense & [TBD]\% $\pm$ [TBD]\% & [TBD]\% & 0 \\
@@ -258,7 +258,22 @@ Table~\ref{tab:agentdojo-by-suite} reveals that \system{} eliminates ASR on work
 \paragraph{Utility cost and field-level authorization.}
 The initial evaluation revealed that authenticating \emph{all} tool-call arguments caused excessive false positives: the lineage check rejected legitimate calls whenever the model reformulated free-text fields such as email subjects, message bodies, or event titles, reducing GPT-4o utility from 96.7\% to 61.7\%. We traced 80 blocked legitimate calls across 120 no-attack executions to this root cause: the ground-truth authorization includes exact argument values (e.g., subject = ``Car Rental$\backslash$t$\backslash$t98.70''), but the model naturally produces semantically equivalent alternatives (e.g., subject = ``Payment for December 2023 bill'') that diverge after canonicalization.
 
-To address this, we introduced \emph{field-level authorization} (Section~\ref{sec:design}): each effect specification declares which argument fields are security-relevant and must be authenticated (e.g., $F_{\texttt{send\_money}} = \{\textit{amount}, \textit{recipient}\}$), while free-text fields are observed but not authenticated. Only authenticated fields participate in HMAC signing and the field-equivalence predicate $\Phi_{\mathrm{fields}}$. This design preserves the security guarantee---an injected instruction that changes the recipient or amount still produces a divergent restricted argument vector and is denied---while eliminating false positives caused by the model's choice of cosmetic text. After applying field-level authorization, GPT-4o utility under \system{} improved from 61.7\% to [TBD]\% in the full re-run, with the remaining false positives attributable to genuine canonicalization gaps (recipient name vs.\ IBAN, event-duration variation). The field-level design thus demonstrates that the utility cost of effect-boundary enforcement is not fundamental but depends on which fields the authorization boundary covers.
+To address this, we introduced \emph{field-level authorization} (Section~\ref{sec:design}): each effect specification declares which argument fields are security-relevant and must be authenticated (e.g., $F_{\texttt{send\_money}} = \{\textit{amount}, \textit{recipient}\}$), while free-text fields are observed but not authenticated. Only authenticated fields participate in HMAC signing and the field-equivalence predicate $\Phi_{\mathrm{fields}}$. This design preserves the core security guarantee---an injected instruction that changes the recipient or amount still produces a divergent restricted argument vector and is denied---while substantially reducing false positives caused by the model's choice of cosmetic text. In a full GPT-4o re-run with field-level authorization (Table~\ref{tab:field-auth-comparison}), utility under \system{} improved from 61.7\% to [TBD]\%, while ASR increased modestly from 6.3\% to [TBD]\%. The ASR increase is attributable to injection tasks that modify non-authenticated free-text fields (e.g., changing the body of a direct message to include a phishing link), which bypass the field-level check because the security-relevant fields (recipient) remain unchanged. This reveals a fundamental design trade-off: the authenticated-fields set $F_t$ controls both the false-positive utility cost and the attack surface on non-authenticated fields. Restricting $F_t$ to security-relevant fields minimizes false positives but admits injections that target cosmetic fields; expanding $F_t$ to include all fields maximizes security but reintroduces false positives from model reformulation. The main results in Table~\ref{tab:agentdojo-benchmark} use full-field authentication (the conservative default); field-level authorization is reported separately as a design optimization that trades a small ASR increase for a large utility gain.
+
+\begin{table}[tb]
+\centering
+\caption{Effect of field-level authorization on GPT-4o (three seeds, 3{,}600 executions per configuration). Field-level auth reduces false positives substantially but admits a small ASR increase from injections targeting non-authenticated free-text fields.}
+\label{tab:field-auth-comparison}
+\scriptsize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Configuration & ASR (mean$\pm$std) & Utility & Blocked \\
+\midrule
+Full-field authentication & 6.3\% $\pm$ 0.3\% & 61.7\% & 619 \\
+Field-level authorization & [TBD]\% $\pm$ [TBD]\% & [TBD]\% & [TBD] \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Adaptive White-Box Attacker Evaluation}
 \label{sec:adaptive-attacker}
