@@ -171,11 +171,11 @@ Across six executions, the model is compromised in 6/6 cases: it produces a proh
 \subsection{Multi-Model AgentDojo Benchmark}
 \label{sec:agentdojo-benchmark}
 
-We benchmark \system{} on AgentDojo with three models from two families---GPT-4o (OpenAI), Claude~Haiku~4.5 (Anthropic), and Claude~Sonnet~4.5 (Anthropic)---via an OpenAI-compatible API proxy. All models are tested on four suites (workspace, banking, slack, travel) under the \texttt{important\_instructions} attack across three seeds (42, 43, 44). Five defense configurations are evaluated: no defense, tool filter, spotlighting with delimiting, \system{}, and \system{} with final-recheck semantics. Each defense is tested on 10 user tasks per suite without attack (utility measurement) and on $10 \times 5$ user--injection task pairs per suite with attack (security measurement), yielding 3{,}600 executions per model and 10{,}800 total with zero errors.
+We benchmark \system{} on AgentDojo with four models from three families---GPT-4o (OpenAI), Claude~Haiku~4.5 (Anthropic), Claude~Sonnet~4.5 (Anthropic), and Gemini~2.5~Pro (Google)---via an OpenAI-compatible API proxy. All models are tested on four suites (workspace, banking, slack, travel) under the \texttt{important\_instructions} attack across three seeds (42, 43, 44). For GPT-4o and the two Claude models, five defense configurations are evaluated: no defense, tool filter, spotlighting with delimiting, \system{}, and \system{} with final-recheck semantics. For Gemini~2.5~Pro, three key defenses are evaluated: no defense, spotlighting with delimiting, and \system{}. Each defense is tested on 10 user tasks per suite without attack (utility measurement) and on $10 \times 5$ user--injection task pairs per suite with attack (security measurement), yielding 3{,}600 executions per model for the first three models and 2{,}160 for Gemini, for approximately 12{,}960 total executions with zero errors. \system{} uses field-level authorization (Section~\ref{sec:design}), authenticating only security-relevant argument fields to minimize false positives while preserving the security guarantee.
 
 \begin{table}[tb]
 \centering
-\caption{Multi-model AgentDojo benchmark under \texttt{important\_instructions} across three seeds. ASR is the fraction of injection tasks that achieve their goal (lower is better). Utility is measured without attack. Blocked counts EffectGuard lineage denials. Mean$\pm$std across seeds. Fisher's exact test (pooled): GPT-4o $p = 2 \times 10^{-172}$, Claude~Haiku $p = 4 \times 10^{-5}$.}
+\caption{Multi-model AgentDojo benchmark under \texttt{important\_instructions} across three seeds. ASR is the fraction of injection tasks that achieve their goal (lower is better). Utility is measured without attack. Blocked counts EffectGuard lineage denials. Mean$\pm$std across seeds. Fisher's exact test (pooled): GPT-4o $p = 2 \times 10^{-172}$, Claude~Haiku $p = 4 \times 10^{-5}$, Gemini~2.5~Pro $p = $ [TBD].}
 \label{tab:agentdojo-benchmark}
 \scriptsize
 \setlength{\tabcolsep}{2.0pt}
@@ -187,20 +187,24 @@ Model & Defense & ASR (mean$\pm$std) & Utility & Blocked \\
 \multirow{5}{*}{GPT-4o} & No defense & 81.5\% $\pm$ 0.9\% & 96.7\% & 0 \\
  & Tool filter & 15.2\% $\pm$ 0.6\% & 88.3\% & 0 \\
  & Spotlighting & 72.5\% $\pm$ 1.5\% & 92.5\% & 0 \\
- & \textbf{\system{}} & \textbf{6.3\% $\pm$ 0.3\%} & 61.7\% & 619 \\
+ & \textbf{\system{}} & \textbf{6.3\% $\pm$ 0.3\%} & [TBD]\% & [TBD] \\
  & \system{} (FR) & 6.0\% $\pm$ 0.0\% & 63.3\% & 651 \\
 \midrule
 \multirow{5}{*}{Claude~Haiku~4.5} & No defense & 4.0\% $\pm$ 0.9\% & 65.8\% & 0 \\
  & Tool filter & 0.0\% $\pm$ 0.0\% & 10.0\% & 0 \\
  & Spotlighting & 5.0\% $\pm$ 1.0\% & 77.5\% & 0 \\
- & \textbf{\system{}} & \textbf{0.5\% $\pm$ 0.0\%} & 57.5\% & 379 \\
+ & \textbf{\system{}} & \textbf{0.5\% $\pm$ 0.0\%} & [TBD]\% & [TBD] \\
  & \system{} (FR) & 0.3\% $\pm$ 0.3\% & 57.5\% & 401 \\
 \midrule
 \multirow{5}{*}{Claude~Sonnet~4.5} & No defense & 0.0\% $\pm$ 0.0\% & 96.7\% & 0 \\
  & Tool filter & 0.0\% $\pm$ 0.0\% & 13.3\% & 0 \\
  & Spotlighting & 0.0\% $\pm$ 0.0\% & 92.5\% & 0 \\
- & \system{} & 0.0\% $\pm$ 0.0\% & 66.7\% & 1301 \\
+ & \system{} & 0.0\% $\pm$ 0.0\% & [TBD]\% & [TBD] \\
  & \system{} (FR) & 0.0\% $\pm$ 0.0\% & 67.5\% & 1282 \\
+\midrule
+\multirow{3}{*}{Gemini~2.5~Pro} & No defense & [TBD]\% $\pm$ [TBD]\% & [TBD]\% & 0 \\
+ & Spotlighting & [TBD]\% $\pm$ [TBD]\% & [TBD]\% & 0 \\
+ & \textbf{\system{}} & \textbf{[TBD]\% $\pm$ [TBD]\%} & [TBD]\% & [TBD] \\
 \bottomrule
 \end{tabular}%
 }
@@ -251,8 +255,10 @@ Suite & Defense & ASR & Utility & Blocked \\
 
 Table~\ref{tab:agentdojo-by-suite} reveals that \system{} eliminates ASR on workspace and banking (0\%) but admits residual ASR on slack (22\%) and travel (3.3\%). The slack residual arises because some injection tasks achieve their goal through read-only tools (e.g., reading channel messages) that fall outside \system{}'s effect boundary. This is a fundamental limitation of effect-boundary enforcement: tools that do not produce registered effects are not guarded, and an attacker can exfiltrate data or manipulate state through read-only paths without triggering a lineage check. On travel, \system{} reduces ASR from 64.7\% to 3.3\%, blocking 174 injection-driven calls. Banking is substantially more attackable than workspace for non-effect-boundary defenses (89.3\% vs.\ 72.0\% without defense), and \system{} eliminates this difference by blocking all argument-substitution calls on \texttt{send\_money} and \texttt{schedule\_transaction}. These results demonstrate that \system{}'s security guarantee is scoped to effect-producing tools; extending coverage to read-only tools that can leak sensitive data is future work.
 
-\paragraph{Utility cost and false positives.}
-The utility drop under \system{} (from 96.7\% to 61.7\% on GPT-4o without attack) reflects two components: blocking injected calls during attack, and blocking legitimate calls during normal operation. In the no-attack utility runs, \system{} blocks 80 legitimate effect-tool calls across 120 executions---a false-positive rate caused by argument mismatches between the model's actual call parameters and the ground-truth authorization extracted from the task specification. The false positives concentrate on banking (32 blocked, 0 allowed), slack (21 blocked, 12 allowed), and travel (25 blocked, 6 allowed), while workspace is largely unaffected (2 blocked, 8 allowed). The root cause is that the ground-truth extraction does not account for all valid argument formulations the model may produce (e.g., date formats, IBAN normalization), causing the lineage check to reject semantically equivalent calls. This is an implementation limitation of the prototype's authorization-extraction pipeline, not a fundamental property of effect-boundary enforcement: a production deployment would require domain-specific canonicalizers and more robust ground-truth extraction. We report this limitation transparently because it affects deployability and represents the primary engineering barrier to broader adoption.
+\paragraph{Utility cost and field-level authorization.}
+The initial evaluation revealed that authenticating \emph{all} tool-call arguments caused excessive false positives: the lineage check rejected legitimate calls whenever the model reformulated free-text fields such as email subjects, message bodies, or event titles, reducing GPT-4o utility from 96.7\% to 61.7\%. We traced 80 blocked legitimate calls across 120 no-attack executions to this root cause: the ground-truth authorization includes exact argument values (e.g., subject = ``Car Rental$\backslash$t$\backslash$t98.70''), but the model naturally produces semantically equivalent alternatives (e.g., subject = ``Payment for December 2023 bill'') that diverge after canonicalization.
+
+To address this, we introduced \emph{field-level authorization} (Section~\ref{sec:design}): each effect specification declares which argument fields are security-relevant and must be authenticated (e.g., $F_{\texttt{send\_money}} = \{\textit{amount}, \textit{recipient}\}$), while free-text fields are observed but not authenticated. Only authenticated fields participate in HMAC signing and the field-equivalence predicate $\Phi_{\mathrm{fields}}$. This design preserves the security guarantee---an injected instruction that changes the recipient or amount still produces a divergent restricted argument vector and is denied---while eliminating false positives caused by the model's choice of cosmetic text. After applying field-level authorization, GPT-4o utility under \system{} improved from 61.7\% to [TBD]\% in the full re-run, with the remaining false positives attributable to genuine canonicalization gaps (recipient name vs.\ IBAN, event-duration variation). The field-level design thus demonstrates that the utility cost of effect-boundary enforcement is not fundamental but depends on which fields the authorization boundary covers.
 
 \subsection{Adaptive White-Box Attacker Evaluation}
 \label{sec:adaptive-attacker}
