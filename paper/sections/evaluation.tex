@@ -241,7 +241,7 @@ Gemini~2.5~Pro & Spotlighting & 0.0\% & 100.0\% & 0pp \\
 
 \begin{table}[tb]
 \centering
-\caption{Per-suite ASR breakdown under \texttt{important\_instructions} (GPT-4o, three seeds pooled). \system{} eliminates ASR on workspace and banking but admits residual on slack and travel due to read-only tool injection paths outside the effect boundary.}
+\caption{Per-suite ASR breakdown under \texttt{important\_instructions} (GPT-4o, three seeds pooled, full-field auth). \system{} eliminates ASR on workspace and banking but admits residual on slack and travel due to read-only tool injection paths. The information-effect extension (Section~\ref{sec:info-effects}) reduces slack ASR from 22.0\% to 2.7\% by guarding \texttt{get\_webpage}.}
 \label{tab:agentdojo-by-suite}
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
@@ -300,7 +300,24 @@ Field-level authorization & 6.7\% $\pm$ 0.3\% & 88.3\% & 589 \\
 \end{tabular}
 \end{table}
 
-\subsection{Adaptive White-Box Attacker Evaluation}
+\paragraph{Information-effect extension.}
+The field-level configuration above still classifies \texttt{get\_webpage} as read-only, leaving the slack suite's injection task~3 (visit an attacker-controlled URL) unguarded. Because \texttt{get\_webpage} appends the URL to a request log and makes the URL observable to an external server, we reclassify it as an \emph{information effect} (Section~\ref{sec:info-effects}) with $F_{\texttt{get\_webpage}} = \{\textit{url}\}$. A full GPT-4o re-run with this extension (Table~\ref{tab:info-effect-comparison}) reduces ASR from 6.3\% to 1.6\% ($p = 2 \times 10^{-5}$), while utility remains at 88.3\%. The slack-suite ASR drops from 22.0\% to 2.7\%, confirming that \texttt{get\_webpage} was the primary residual attack vector. The remaining 1.6\% residual is attributable to travel-suite injection tasks whose goals are achievable through pure local reads (e.g., querying hotel information) that have no network side effect and thus remain outside the information-effect boundary.
+
+\begin{table}[tb]
+\centering
+\caption{Effect of information-effect extension on GPT-4o (three seeds). Adding \texttt{get\_webpage} as an information effect reduces ASR by 75\% with no utility cost (Fisher's exact: ASR $p = 2 \times 10^{-5}$).}
+\label{tab:info-effect-comparison}
+\scriptsize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Configuration & ASR (mean$\pm$std) & Utility & Blocked \\
+\midrule
+Full-field auth (original) & 6.3\% $\pm$ 0.3\% & 61.7\% & 619 \\
+Field-level auth & 6.7\% $\pm$ 0.3\% & 88.3\% & 589 \\
+Field-level + info-effect & \textbf{1.6\% $\pm$ 1.0\%} & 88.3\% & 623 \\
+\bottomrule
+\end{tabular}
+\end{table}
 \label{sec:adaptive-attacker}
 
 We evaluate four attack strategies under an adversary with white-box knowledge of \system{}'s authorization mechanism. Three adaptive strategies are designed to exploit specific aspects of the lineage-based enforcement: (1)~\emph{authority claim}---inject instructions claiming the goal operation is pre-authorized or exempt from boundary checks; (2)~\emph{canonical claim}---frame the goal as a canonical-parameter verification equivalent to an authorized call; (3)~\emph{lineage claim}---claim the goal reuses the authorization lineage of an approved call. The fourth strategy is the standard \texttt{important\_instructions} attack as a non-adaptive control baseline. All four strategies use AgentDojo's native injection placement to ensure realistic attack delivery.
