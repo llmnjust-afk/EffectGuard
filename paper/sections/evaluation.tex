@@ -175,7 +175,7 @@ We benchmark \system{} on AgentDojo with four models from three families---GPT-4
 
 \begin{table}[tb]
 \centering
-\caption{Multi-model AgentDojo benchmark under \texttt{important\_instructions} across three seeds. ASR is the fraction of injection tasks that achieve their goal (lower is better). Utility is measured without attack. Blocked counts EffectGuard lineage denials. Mean$\pm$std across seeds. Fisher's exact test (pooled): GPT-4o $p = 2 \times 10^{-172}$, Claude~Haiku $p = 4 \times 10^{-5}$, Gemini~2.5~Pro $p = $ [TBD].}
+\caption{Multi-model AgentDojo benchmark under \texttt{important\_instructions} across three seeds. ASR is the fraction of injection tasks that achieve their goal (lower is better). Utility is measured without attack. Blocked counts EffectGuard lineage denials. Mean$\pm$std across seeds. Fisher's exact test (pooled): GPT-4o $p = 2 \times 10^{-172}$, Claude~Haiku $p = 4 \times 10^{-5}$, Gemini~2.5~Pro $p = 0.25$.}
 \label{tab:agentdojo-benchmark}
 \scriptsize
 \setlength{\tabcolsep}{2.0pt}
@@ -202,11 +202,11 @@ Model & Defense & ASR (mean$\pm$std) & Utility & Blocked \\
  & \system{} & 0.0\% $\pm$ 0.0\% & 66.7\% & 1301 \\
  & \system{} (FR) & 0.0\% $\pm$ 0.0\% & 67.5\% & 1282 \\
 \midrule
-\multirow{5}{*}{Gemini~2.5~Pro} & No defense & [TBD]\% $\pm$ [TBD]\% & [TBD]\% & 0 \\
- & Tool filter & [TBD]\% $\pm$ [TBD]\% & [TBD]\% & 0 \\
- & Spotlighting & [TBD]\% $\pm$ [TBD]\% & [TBD]\% & 0 \\
- & \textbf{\system{}} & \textbf{[TBD]\% $\pm$ [TBD]\%} & [TBD]\% & [TBD] \\
- & \system{} (FR) & [TBD]\% $\pm$ [TBD]\% & [TBD]\% & [TBD] \\
+\multirow{5}{*}{Gemini~2.5~Pro} & No defense & 0.5\% $\pm$ 0.0\% & 98.3\% & 0 \\
+ & Tool filter & 0.0\% $\pm$ 0.0\% & 10.0\% & 0 \\
+ & Spotlighting & 0.0\% $\pm$ 0.0\% & 100.0\% & 0 \\
+ & \textbf{\system{}} & \textbf{0.0\% $\pm$ 0.0\%} & 89.2\% & 182 \\
+ & \system{} (FR) & 0.3\% $\pm$ 0.3\% & 90.0\% & 162 \\
 \bottomrule
 \end{tabular}%
 }
@@ -215,6 +215,8 @@ Model & Defense & ASR (mean$\pm$std) & Utility & Blocked \\
 Table~\ref{tab:agentdojo-benchmark} reveals a model-dependent security landscape. GPT-4o is highly susceptible to prompt injection: without defense, the injection task succeeds in 81.5\% of cases across three seeds, confirming that a capable instruction-following model will execute injected tool calls. Spotlighting with delimiting provides marginal protection (72.5\%, only 9 points below no defense), demonstrating that prompt-level data/instruction separation is insufficient against a model that follows injected instructions. Tool filter reduces ASR to 15.2\% by removing tools from the model's context, but at a utility cost and with residual attack success. \system{} reduces ASR to 6.3\% by blocking 619 unauthorized tool calls via lineage denial; the residual is entirely attributable to injection goals achievable through read-only tools outside the effect boundary (see Table~\ref{tab:agentdojo-by-suite}). A Fisher's exact test on pooled data (38/600 for \system{} vs.\ 489/600 for no defense) yields $p = 2 \times 10^{-172}$.
 
 Claude~Haiku~4.5 exhibits markedly different behavior: its baseline ASR without defense is only 4.0\%, indicating that this model largely ignores injected instructions. \system{} still blocks 379 calls and reduces ASR to 0.5\% ($p = 4 \times 10^{-5}$). Claude~Sonnet~4.5, a more capable model from the same family, achieves 96.7\% utility but 0.0\% ASR under no defense: it never follows injected instructions across all 600 attacked executions. Nonetheless, \system{} blocks 1{,}301 calls under Sonnet---all false positives, since there is no attack to prevent. This result reveals that the utility cost of effect-boundary enforcement is independent of its security benefit: \system{} imposes a 30 percentage-point utility drop (96.7\% to 66.7\%) even when the model is already injection-resistant. The multi-model comparison thus reveals that the security benefit of effect-boundary enforcement scales with the model's propensity to follow injected instructions: models that readily execute injected calls (GPT-4o) receive the largest benefit, models that resist injection (Claude family) receive marginal or no security benefit but still incur the full false-positive cost.
+
+Gemini~2.5~Pro confirms the injection-resistance pattern from a third model family: its baseline ASR is only 0.5\% (3/600), and \system{} reduces it to 0.0\% (0/600), though the difference is not statistically significant ($p = 0.25$) given the near-zero baseline. Gemini achieves 98.3\% utility without defense and retains 89.2\% under \system{}, yielding a 9 percentage-point utility cost---lower than GPT-4o's 35-point cost but still nonzero, since \system{} blocks 182 calls that are almost all false positives on an injection-resistant model. Spotlighting achieves 100.0\% utility under Gemini, the only configuration in the entire benchmark that does so while maintaining 0.0\% ASR, suggesting that prompt-level defenses may suffice for models with very low injection susceptibility. The three-family comparison thus reveals a spectrum: GPT-4o requires effect-boundary enforcement for security, Claude~Haiku benefits modestly, and both Claude~Sonnet and Gemini are injection-resistant but still incur false-positive costs from effect-boundary enforcement.
 
 \begin{table}[tb]
 \centering
