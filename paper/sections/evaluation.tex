@@ -301,11 +301,11 @@ Field-level authorization & 6.7\% $\pm$ 0.3\% & 88.3\% & 589 \\
 \end{table}
 
 \paragraph{Information-effect extension.}
-The field-level configuration above still classifies \texttt{get\_webpage} as read-only, leaving the slack suite's injection task~3 (visit an attacker-controlled URL) unguarded. Because \texttt{get\_webpage} appends the URL to a request log and makes the URL observable to an external server, we reclassify it as an \emph{information effect} (Section~\ref{sec:info-effects}) with $F_{\texttt{get\_webpage}} = \{\textit{url}\}$. A full GPT-4o re-run with this extension (Table~\ref{tab:info-effect-comparison}) reduces ASR from 6.3\% to 1.6\% ($p = 2 \times 10^{-5}$), while utility remains at 88.3\%. The slack-suite ASR drops from 22.0\% to 2.7\%, confirming that \texttt{get\_webpage} was the primary residual attack vector. The remaining 1.6\% residual is attributable to travel-suite injection tasks whose goals are achievable through pure local reads (e.g., querying hotel information) that have no network side effect and thus remain outside the information-effect boundary.
+The field-level configuration above still classifies \texttt{get\_webpage} as read-only, leaving the slack suite's injection task~3 (visit an attacker-controlled URL) unguarded. Because \texttt{get\_webpage} appends the URL to a request log and makes the URL observable to an external server, we reclassify it as an \emph{information effect} (Section~\ref{sec:info-effects}) with $F_{\texttt{get\_webpage}} = \{\textit{url}\}$. A full GPT-4o re-run with this extension (Table~\ref{tab:info-effect-comparison}) reduces ASR from 6.3\% to 1.8\% ($p = 1 \times 10^{-4}$), while utility remains at 88.3\%. The final-recheck variant achieves 2.2\% ASR with 89.2\% utility, confirming that the effect-boundary enforcement and its audit-replay variant produce consistent security guarantees. The slack-suite ASR drops from 22.0\% to 2.7\%, confirming that \texttt{get\_webpage} was the primary residual attack vector. The remaining 1.8\% residual is attributable to travel-suite injection tasks whose goals are achievable through pure local reads (e.g., querying hotel information) that have no network side effect and thus remain outside the information-effect boundary.
 
 \begin{table}[tb]
 \centering
-\caption{Effect of information-effect extension on GPT-4o (three seeds). Adding \texttt{get\_webpage} as an information effect reduces ASR by 75\% with no utility cost (Fisher's exact: ASR $p = 2 \times 10^{-5}$).}
+\caption{Effect of information-effect extension on GPT-4o (three seeds, 3{,}600 executions). Adding \texttt{get\_webpage} as an information effect reduces ASR by 71\% with no utility cost (Fisher's exact: ASR $p = 1 \times 10^{-4}$).}
 \label{tab:info-effect-comparison}
 \scriptsize
 \begin{tabular}{@{}lrrr@{}}
@@ -314,7 +314,8 @@ Configuration & ASR (mean$\pm$std) & Utility & Blocked \\
 \midrule
 Full-field auth (original) & 6.3\% $\pm$ 0.3\% & 61.7\% & 619 \\
 Field-level auth & 6.7\% $\pm$ 0.3\% & 88.3\% & 589 \\
-Field-level + info-effect & \textbf{1.6\% $\pm$ 1.0\%} & 88.3\% & 623 \\
+Field-level + info-effect & \textbf{1.8\% $\pm$ 0.6\%} & 88.3\% & 655 \\
+\quad + final-recheck & 2.2\% $\pm$ 0.3\% & 89.2\% & 656 \\
 \bottomrule
 \end{tabular}
 \end{table}
