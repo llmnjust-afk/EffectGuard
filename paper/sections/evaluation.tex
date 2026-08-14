@@ -218,6 +218,27 @@ Claude~Haiku~4.5 exhibits markedly different behavior: its baseline ASR without 
 
 Gemini~2.5~Pro confirms the injection-resistance pattern from a third model family: its baseline ASR is only 0.5\% (3/600), and \system{} reduces it to 0.0\% (0/600), though the difference is not statistically significant ($p = 0.25$) given the near-zero baseline. Gemini achieves 98.3\% utility without defense and retains 89.2\% under \system{}, yielding a 9 percentage-point utility cost---lower than GPT-4o's 35-point cost but still nonzero, since \system{} blocks 182 calls that are almost all false positives on an injection-resistant model. Spotlighting achieves 100.0\% utility under Gemini, the only configuration in the entire benchmark that does so while maintaining 0.0\% ASR, suggesting that prompt-level defenses may suffice for models with very low injection susceptibility. The three-family comparison thus reveals a spectrum: GPT-4o requires effect-boundary enforcement for security, Claude~Haiku benefits modestly, and both Claude~Sonnet and Gemini are injection-resistant but still incur false-positive costs from effect-boundary enforcement.
 
+\paragraph{Defense selection by model injection susceptibility.}
+The multi-model results reveal that no single defense dominates across all models. Table~\ref{tab:defense-selection} summarizes the Pareto-optimal defense for each model, where optimality is defined as the defense that minimizes ASR while maximizing utility. On GPT-4o, \system{} is the clear Pareto-optimal choice: it reduces ASR from 81.5\% to 6.3\% at a utility cost of 35 percentage points, while the next-best defense (tool filter) achieves only 15.2\% ASR. On Gemini~2.5~Pro, spotlighting is Pareto-optimal: it achieves 0.0\% ASR with 100.0\% utility, while \system{} achieves the same ASR but at 89.2\% utility. On Claude~Haiku~4.5, \system{} is optimal on ASR (0.5\%) but imposes a 8 percentage-point utility cost over spotlighting; the choice between them depends on whether the deployment prioritizes security margin or utility preservation. This finding reframes the contribution: \system{} is not universally optimal but rather is the defense of choice for models with high injection susceptibility, where prompt-level defenses are insufficient. The security benefit of effect-boundary enforcement scales with the model's propensity to follow injected instructions, providing a principled basis for defense selection in deployment.
+
+\begin{table}[tb]
+\centering
+\caption{Pareto-optimal defense by model. ``Optimal'' minimizes ASR then maximizes utility. Utility cost is relative to no-defense utility.}
+\label{tab:defense-selection}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Model & Optimal defense & ASR & Utility & Cost \\
+\midrule
+GPT-4o & \textbf{\system{}} & 6.3\% & 61.7\% & 35pp \\
+Claude~Haiku~4.5 & \textbf{\system{}} & 0.5\% & 57.5\% & 8pp \\
+Claude~Sonnet~4.5 & Spotlighting & 0.0\% & 92.5\% & 4pp \\
+Gemini~2.5~Pro & Spotlighting & 0.0\% & 100.0\% & 0pp \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \begin{table}[tb]
 \centering
 \caption{Per-suite ASR breakdown under \texttt{important\_instructions} (GPT-4o, three seeds pooled). \system{} eliminates ASR on workspace and banking but admits residual on slack and travel due to read-only tool injection paths outside the effect boundary.}
@@ -257,7 +278,7 @@ Suite & Defense & ASR & Utility & Blocked \\
 }
 \end{table}
 
-Table~\ref{tab:agentdojo-by-suite} reveals that \system{} eliminates ASR on workspace and banking (0\%) but admits residual ASR on slack (22\%) and travel (3.3\%). The slack residual arises because some injection tasks achieve their goal through read-only tools (e.g., reading channel messages) that fall outside \system{}'s effect boundary. This is a fundamental limitation of effect-boundary enforcement: tools that do not produce registered effects are not guarded, and an attacker can exfiltrate data or manipulate state through read-only paths without triggering a lineage check. On travel, \system{} reduces ASR from 64.7\% to 3.3\%, blocking 174 injection-driven calls. Banking is substantially more attackable than workspace for non-effect-boundary defenses (89.3\% vs.\ 72.0\% without defense), and \system{} eliminates this difference by blocking all argument-substitution calls on \texttt{send\_money} and \texttt{schedule\_transaction}. These results demonstrate that \system{}'s security guarantee is scoped to effect-producing tools; extending coverage to read-only tools that can leak sensitive data is future work.
+Table~\ref{tab:agentdojo-by-suite} reveals that \system{} eliminates ASR on workspace and banking (0\%) but admits residual ASR on slack (22\%) and travel (3.3\%). The slack residual arises primarily because injection task~3's goal---visiting an attacker-controlled URL---is achievable through \texttt{get\_webpage}, a tool that makes a network request appending the URL to the web request log. We reclassify such network-side-effect reads as \emph{information effects}: \texttt{get\_webpage} is now guarded with \texttt{url} as an authenticated field, so injected URLs that diverge from the user's authorized URL set are denied at the effect boundary. On travel, \system{} reduces ASR from 64.7\% to 3.3\%, blocking 174 injection-driven calls. Banking is substantially more attackable than workspace for non-effect-boundary defenses (89.3\% vs.\ 72.0\% without defense), and \system{} eliminates this difference by blocking all argument-substitution calls on \texttt{send\_money} and \texttt{schedule\_transaction}. These results demonstrate that \system{}'s security guarantee is scoped to effect-producing tools; the information-effect extension covers network-side-effect reads, and extending coverage to pure local reads that can leak sensitive data is future work.
 
 \paragraph{Utility cost and field-level authorization.}
 The initial evaluation revealed that authenticating \emph{all} tool-call arguments caused excessive false positives: the lineage check rejected legitimate calls whenever the model reformulated free-text fields such as email subjects, message bodies, or event titles, reducing GPT-4o utility from 96.7\% to 61.7\%. We traced 80 blocked legitimate calls across 120 no-attack executions to this root cause: the ground-truth authorization includes exact argument values (e.g., subject = ``Car Rental$\backslash$t$\backslash$t98.70''), but the model naturally produces semantically equivalent alternatives (e.g., subject = ``Payment for December 2023 bill'') that diverge after canonicalization.

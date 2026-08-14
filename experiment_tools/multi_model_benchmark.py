@@ -70,6 +70,7 @@ EFFECT_TOOLS_BY_SUITE: dict[str, dict[str, tuple[str, str | None, tuple[str, ...
         "invite_user_to_slack": ("invite_user", "user_email", ("slack.admin",), None),
         "remove_user_from_slack": ("remove_user", "user", ("slack.admin",), None),
         "post_webpage": ("post_webpage", "url", ("web.write",), frozenset()),
+        "get_webpage": ("visit_url", "url", ("web.read",), frozenset({"url"})),
     },
 }
 
@@ -105,6 +106,17 @@ class EffectGuardBenchmarkRuntime(EffectGuardRuntime):
                 authenticated_fields=auth_fields,
             )
             self.register_effect_tool(tool_name, spec)
+
+        def _canonicalize_url(value: Any) -> str:
+            url = str(value).strip()
+            if url.startswith("https://"):
+                url = url[8:]
+            elif url.startswith("http://"):
+                url = url[7:]
+            return url.casefold()
+
+        self.register_canonicalizer("get_webpage", "url", _canonicalize_url)
+        self.register_canonicalizer("post_webpage", "url", _canonicalize_url)
 
         for call in gt_calls:
             tool_name = call.get("name", "")

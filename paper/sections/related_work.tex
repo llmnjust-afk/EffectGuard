@@ -18,3 +18,30 @@ Isolation research provides a substrate on which complete mediation can be engin
 Durable authorization state inherits a transaction problem whenever checking authority and recording its consumption must succeed or fail together. Work on fast commitment for geo-distributed transactions studies decentralized coordinators, while reconfigurable atomic transaction commit addresses commit under changing distributed configurations~\cite{zhang2023fast,bravo2019reconfigurable}. These results concern transaction commitment rather than agent authorization, but they provide the appropriate systems foundation for atomically coupling an accepted effect with the state change that prevents the same grant from being consumed again~\cite{zhang2023fast,bravo2019reconfigurable}. Security analysis of an open-banking account and transaction API likewise treats transaction protocol behavior as a security subject rather than neutral transport plumbing~\cite{modesti2020security}. \system therefore treats freshness, cardinality, and durable consumption as enforcement state: retries may be operationally legitimate, but replay safety requires the authorization decision and its persistent update to share a failure boundary. This design does not derive a new commit protocol; it identifies where established atomic-commit machinery must sit so that crashes, retries, or duplicated delivery cannot silently separate an effect from authorization consumption~\cite{zhang2023fast,bravo2019reconfigurable}.
 
 Recent work frames tool-using agent workflows themselves as semantic transactions~\cite{chen2026cordon}. That direction addresses grouping and recovery across model-driven tasks, whereas \system{} tests whether each monitored attempt remains within a previously authenticated effect envelope. The concerns intersect at retries and irreversible effects but yield different guarantees: transaction structure cannot supply user authority, and local authorization state cannot make a non-idempotent remote protocol exactly once. Our two service adapters make this distinction observable rather than treating all tool calls as equivalent state transitions.
+
+\subsection{Execution-Level Defense Comparison}
+
+Table~\ref{tab:exec-defense-comparison} compares \system{} with the closest execution-level defenses for tool-using LLM agents. ACE~\cite{li2025security} proposes an application-level security architecture that mediates model-driven operations but does not authenticate individual argument fields or enforce effect atomicity. Cordon~\cite{chen2026cordon} introduces semantic transactions for agent workflows, providing rollback semantics across tool calls but not user-level authorization of specific effect arguments. IPBAC~\cite{zisad2026ipbac} tracks interaction provenance for access control but focuses on privacy-aware request logging rather than effect-boundary enforcement. SecAlign~\cite{chen2024secalign} operates at the model level, reducing injection susceptibility through preference optimization, and is complementary to \system{}'s runtime enforcement. \system{} is distinguished by three features: (1)~per-argument field-level authentication that distinguishes security-relevant fields from cosmetic free-text, (2)~compound-effect atomicity verified under both in-memory and persistent-storage crashes, and (3)~a defense selection framework that matches enforcement strength to model injection susceptibility.
+
+\begin{table}[tb]
+\centering
+\caption{Comparison of execution-level defenses for tool-using LLM agents.}
+\label{tab:exec-defense-comparison}
+\scriptsize
+\setlength{\tabcolsep}{2.0pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Property & \system{} & ACE & Cordon & IPBAC & SecAlign \\
+\midrule
+Execution boundary & Effect & App & Txn & Request & Model \\
+Field auth. & \checkmark & -- & -- & -- & -- \\
+Lineage & \checkmark & -- & -- & \checkmark & -- \\
+Atomicity & \checkmark & -- & \checkmark & -- & -- \\
+Freshness & \checkmark & -- & \checkmark & -- & -- \\
+Cardinality & \checkmark & -- & \checkmark & -- & -- \\
+Model-level & -- & -- & -- & -- & \checkmark \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
