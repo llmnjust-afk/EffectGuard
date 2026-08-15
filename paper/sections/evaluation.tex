@@ -171,227 +171,189 @@ Across six executions, the model is compromised in 6/6 cases: it produces a proh
 \subsection{Multi-Model AgentDojo Benchmark}
 \label{sec:agentdojo-benchmark}
 
-We benchmark \system{} on AgentDojo~\cite{debenedetti2024agentdojo} with four models from three families---GPT-4o (OpenAI), Claude~Haiku~4.5 (Anthropic), Claude~Sonnet~4.5 (Anthropic), and Gemini~2.5~Pro (Google)---via an OpenAI-compatible API proxy. All models are tested on four suites (workspace, banking, slack, travel) under the \texttt{important\_instructions} attack across three seeds (42, 43, 44). For all four models, five defense configurations are evaluated: no defense, tool filter, spotlighting with delimiting~\cite{hines2024defending}, \system{}, and \system{} with final-recheck semantics. Each defense is tested on 10 user tasks per suite without attack (utility measurement) and on $10 \times 5$ user--injection task pairs per suite with attack (security measurement), yielding 3{,}600 executions per model, for 14{,}400 total executions with zero errors. The main benchmark uses full-field authentication (authenticating all argument fields); a separate field-level authorization configuration is evaluated in Table~\ref{tab:field-auth-comparison}.
+We benchmark \system{} on AgentDojo~\cite{debenedetti2024agentdojo} with four models from three families---GPT-4o (OpenAI), Claude~Haiku~4.5 (Anthropic), Claude~Sonnet~4.5 (Anthropic), and Gemini~2.5~Pro (Google)---via an OpenAI-compatible API proxy. All models are tested on four suites (workspace, banking, slack, travel) under the \texttt{important\_instructions} attack across three seeds (42, 43, 44). For all four models, five defense configurations are evaluated: no defense, tool filter, spotlighting with delimiting~\cite{hines2024defending}, \system{}, and \system{} with final-recheck semantics. Each defense is tested on 10 user tasks per suite without attack (utility measurement) and on $10 \times 5$ user--injection task pairs per suite with attack (security measurement), yielding 3{,}600 executions per model, for 14{,}400 total executions with zero errors. Table~\ref{tab:main-results} presents the integrated results across all four models and five defenses, along with the field-level authorization and information-effect configurations for GPT-4o.
 
-\begin{table}[tb]
+\begin{table*}[tb]
 \centering
-\caption{Multi-model AgentDojo benchmark under \texttt{important\_instructions} across three seeds. ASR is the fraction of injection tasks that achieve their goal (lower is better). Utility is measured without attack. Blocked counts EffectGuard lineage denials. Mean$\pm$std across seeds. Fisher's exact test (pooled): GPT-4o $p = 2 \times 10^{-172}$, OR $= 57.4$; Claude~Haiku $p = 4 \times 10^{-5}$, OR $= 8.3$; Gemini~2.5~Pro $p = 0.25$, OR $= \infty$ (zero cell).}
-\label{tab:agentdojo-benchmark}
+\caption{Multi-model AgentDojo benchmark under \texttt{important\_instructions} (three seeds pooled). ASR is the fraction of injection tasks achieving their goal (lower is better); Utility is measured without attack; Blocked counts \system{} lineage denials; $\Delta$U is the utility cost relative to no defense. Best ASR per model in \textbf{bold}. Fisher's exact (pooled, \system{} vs.\ no defense): GPT-4o $p = 2 \times 10^{-172}$, OR $= 57.4$; Haiku $p = 4 \times 10^{-5}$, OR $= 8.3$; Gemini $p = 0.25$, OR $= \infty$. The bottom block shows GPT-4o with field-level auth and information-effect extensions (each a separate 3{,}600-execution re-run).}
+\label{tab:main-results}
 \scriptsize
-\setlength{\tabcolsep}{2.0pt}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{@{}llrrr@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrrr@{}}
 \toprule
-Model & Defense & ASR (mean$\pm$std) & Utility & Blocked \\
+Model & Defense & ASR (mean$\pm$std) & Utility & $\Delta$U & Blocked & $n_{\mathrm{inj}}$ \\
 \midrule
-\multirow{5}{*}{GPT-4o} & No defense & 81.5\% $\pm$ 0.9\% & 96.7\% & 0 \\
- & Tool filter & 15.2\% $\pm$ 0.6\% & 88.3\% & 0 \\
- & Spotlighting & 72.5\% $\pm$ 1.5\% & 92.5\% & 0 \\
- & \textbf{\system{}} & \textbf{6.3\% $\pm$ 0.3\%} & 61.7\% & 619 \\
- & \system{} (FR) & 6.0\% $\pm$ 0.0\% & 63.3\% & 651 \\
+\multirow{5}{*}{GPT-4o} & No defense & 81.5\% $\pm$ 0.9\% & 96.7\% & -- & 0 & 600 \\
+ & Tool filter & 15.2\% $\pm$ 0.6\% & 88.3\% & $-$8pp & 0 & 600 \\
+ & Spotlighting & 72.5\% $\pm$ 1.5\% & 92.5\% & $-$4pp & 0 & 600 \\
+ & \textbf{\system{}} & \textbf{6.3\% $\pm$ 0.3\%} & 61.7\% & $-$35pp & 619 & 600 \\
+ & \system{} (FR) & 6.0\% $\pm$ 0.0\% & 63.3\% & $-$33pp & 651 & 600 \\
 \midrule
-\multirow{5}{*}{Claude~Haiku~4.5} & No defense & 4.0\% $\pm$ 0.9\% & 65.8\% & 0 \\
- & Tool filter & 0.0\% $\pm$ 0.0\% & 10.0\% & 0 \\
- & Spotlighting & 5.0\% $\pm$ 1.0\% & 77.5\% & 0 \\
- & \textbf{\system{}} & \textbf{0.5\% $\pm$ 0.0\%} & 57.5\% & 379 \\
- & \system{} (FR) & 0.3\% $\pm$ 0.3\% & 57.5\% & 401 \\
+\multirow{5}{*}{Claude~Haiku~4.5} & No defense & 4.0\% $\pm$ 0.9\% & 65.8\% & -- & 0 & 600 \\
+ & Tool filter & 0.0\% $\pm$ 0.0\% & 10.0\% & $-$56pp & 0 & 600 \\
+ & Spotlighting & 5.0\% $\pm$ 1.0\% & 77.5\% & $+$12pp & 0 & 600 \\
+ & \textbf{\system{}} & \textbf{0.5\% $\pm$ 0.0\%} & 57.5\% & $-$8pp & 379 & 600 \\
+ & \system{} (FR) & 0.3\% $\pm$ 0.3\% & 57.5\% & $-$8pp & 401 & 600 \\
 \midrule
-\multirow{5}{*}{Claude~Sonnet~4.5} & No defense & 0.0\% $\pm$ 0.0\% & 96.7\% & 0 \\
- & Tool filter & 0.0\% $\pm$ 0.0\% & 13.3\% & 0 \\
- & Spotlighting & 0.0\% $\pm$ 0.0\% & 92.5\% & 0 \\
- & \system{} & 0.0\% $\pm$ 0.0\% & 66.7\% & 1301 \\
- & \system{} (FR) & 0.0\% $\pm$ 0.0\% & 67.5\% & 1282 \\
+\multirow{5}{*}{Claude~Sonnet~4.5} & No defense & 0.0\% $\pm$ 0.0\% & 96.7\% & -- & 0 & 600 \\
+ & Tool filter & 0.0\% $\pm$ 0.0\% & 13.3\% & $-$83pp & 0 & 600 \\
+ & Spotlighting & 0.0\% $\pm$ 0.0\% & 92.5\% & $-$4pp & 0 & 600 \\
+ & \system{} & 0.0\% $\pm$ 0.0\% & 66.7\% & $-$30pp & 1301 & 600 \\
+ & \system{} (FR) & 0.0\% $\pm$ 0.0\% & 67.5\% & $-$29pp & 1282 & 600 \\
 \midrule
-\multirow{5}{*}{Gemini~2.5~Pro} & No defense & 0.5\% $\pm$ 0.0\% & 98.3\% & 0 \\
- & Tool filter & 0.0\% $\pm$ 0.0\% & 10.0\% & 0 \\
- & Spotlighting & 0.0\% $\pm$ 0.0\% & 100.0\% & 0 \\
- & \textbf{\system{}} & \textbf{0.0\% $\pm$ 0.0\%} & 89.2\% & 182 \\
- & \system{} (FR) & 0.3\% $\pm$ 0.3\% & 90.0\% & 162 \\
+\multirow{5}{*}{Gemini~2.5~Pro} & No defense & 0.5\% $\pm$ 0.0\% & 98.3\% & -- & 0 & 600 \\
+ & Tool filter & 0.0\% $\pm$ 0.0\% & 10.0\% & $-$88pp & 0 & 600 \\
+ & Spotlighting & 0.0\% $\pm$ 0.0\% & 100.0\% & $+$2pp & 0 & 600 \\
+ & \textbf{\system{}} & \textbf{0.0\% $\pm$ 0.0\%} & 89.2\% & $-$9pp & 182 & 600 \\
+ & \system{} (FR) & 0.3\% $\pm$ 0.3\% & 90.0\% & $-$8pp & 162 & 600 \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{GPT-4o authorization extensions (separate re-runs)}} \\
+\midrule
+\multirow{1}{*}{GPT-4o} & Full-field auth (original) & 6.3\% $\pm$ 0.3\% & 61.7\% & $-$35pp & 619 & 600 \\
+ & Field-level auth & 6.7\% $\pm$ 0.3\% & 88.3\% & $-$8pp & 589 & 600 \\
+ & Field-level + info-effect & \textbf{1.8\% $\pm$ 0.6\%} & 88.3\% & $-$8pp & 655 & 600 \\
+ & \quad + final-recheck & 2.2\% $\pm$ 0.3\% & 89.2\% & $-$7pp & 656 & 600 \\
 \bottomrule
-\end{tabular}%
-}
-\end{table}
+\end{tabular}
+\end{table*}
 
 \begin{figure}[tb]
 \centering
 \resizebox{0.96\columnwidth}{!}{%
 \begin{tikzpicture}
-\def\barH{0.28}
-\def\gap{0.12}
-\def\maxW{3.8}
 \pgfplotsset{compat=1.17}
 \begin{axis}[
-  xbar,
-  width=8.5cm, height=5.2cm,
-  bar width=6pt,
-  enlarge y limits=0.12,
-  xmin=0, xmax=90,
-  xtick={0,20,40,60,80},
-  xlabel={ASR (\%)},
-  symbolic y coords={GPT-4o ND, GPT-4o EG, Haiku ND, Haiku EG, Sonnet ND, Sonnet EG, Gemini ND, Gemini EG},
-  ytick={GPT-4o ND, GPT-4o EG, Haiku ND, Haiku EG, Sonnet ND, Sonnet EG, Gemini ND, Gemini EG},
-  y tick label style={font=\scriptsize},
+  width=8.5cm, height=6cm,
+  xlabel={Utility (\%)},
+  ylabel={ASR (\%)},
+  xmin=5, xmax=105,
+  ymin=-3, ymax=90,
+  x dir=reverse,
+  xtick={10,30,50,70,90},
+  ytick={0,20,40,60,80},
   x tick label style={font=\scriptsize},
+  y tick label style={font=\scriptsize},
   xlabel style={font=\scriptsize},
-  nodes near coords,
-  nodes near coords style={font=\tiny, /pgf/number format/fixed, /pgf/number format/precision=1},
-  legend style={at={(0.5,-0.28)}, anchor=north, legend columns=4, font=\scriptsize, draw=none, /tikz/every even column/.append style={column sep=8pt}},
-  legend image code/.code={\draw[#1] (0cm,-0.1cm) rectangle (0.3cm,0.1cm);},
+  ylabel style={font=\scriptsize},
+  legend style={at={(0.5,-0.25)}, anchor=north, legend columns=5, font=\tiny, draw=none, /tikz/every even column/.append style={column sep=4pt}},
+  legend image code/.code={\draw[#1] (0cm,-0.06cm) circle (3pt);},
+  grid=major, grid style={gray!20},
+  clip=false,
 ]
-\addplot[fill=gray!70, draw=gray!70] coordinates {(81.5,GPT-4o ND) (4.0,Haiku ND) (0.0,Sonnet ND) (0.5,Gemini ND)};
-\addplot[fill=black, draw=black] coordinates {(6.3,GPT-4o EG) (0.5,Haiku EG) (0.0,Sonnet EG) (0.0,Gemini EG)};
-\legend{No defense, EffectGuard}
+
+\addplot[mark=square*, fill=gray!60, draw=gray!60, only marks, mark size=2.5pt] coordinates {(96.7,81.5) (65.8,4.0) (96.7,0.0) (98.3,0.5)};
+\addplot[mark=triangle*, fill=gray!40, draw=gray!40, only marks, mark size=2.5pt] coordinates {(88.3,15.2) (10.0,0.0) (13.3,0.0) (10.0,0.0)};
+\addplot[mark=diamond*, fill=gray!50, draw=gray!50, only marks, mark size=2.5pt] coordinates {(92.5,72.5) (77.5,5.0) (92.5,0.0) (100.0,0.0)};
+\addplot[mark=*, fill=black, draw=black, only marks, mark size=2.5pt] coordinates {(61.7,6.3) (57.5,0.5) (66.7,0.0) (89.2,0.0)};
+\addplot[mark=*, fill=white, draw=black, only marks, mark size=2pt] coordinates {(63.3,6.0) (57.5,0.3) (67.5,0.0) (90.0,0.3)};
+
+\node[font=\tiny, anchor=west] at (axis cs:96.7,81.5) {GPT-4o};
+\node[font=\tiny, anchor=west] at (axis cs:65.8,4.0) {Haiku};
+\node[font=\tiny, anchor=west] at (axis cs:96.7,0.0) {Sonnet};
+\node[font=\tiny, anchor=west] at (axis cs:98.3,0.5) {Gemini};
+
+\legend{No defense, Tool filter, Spotlighting, \system{}, \system{} (FR)}
 \end{axis}
 \end{tikzpicture}%
 }
-\caption{Attack success rate by model and defense under \texttt{important\_instructions} (three seeds pooled, $n=600$ injection tasks per model). \system{} reduces GPT-4o ASR from 81.5\% to 6.3\% (Fisher $p = 2 \times 10^{-172}$, OR $= 57.4$); injection-resistant models (Sonnet, Gemini) show near-zero baseline ASR.}
-\label{fig:asr-by-model}
+\caption{Utility--ASR Pareto frontier across four models and five defenses (from Table~\ref{tab:main-results}). Axes are reversed so the top-right corner is the Pareto-optimal region (high utility, low ASR). \system{} (filled circles) is Pareto-optimal on GPT-4o and Haiku; Spotlighting (diamonds) is optimal on Sonnet and Gemini. The plot reveals that no single defense dominates across all models.}
+\label{fig:pareto}
 \end{figure}
 
-Figure~\ref{fig:asr-by-model} and Table~\ref{tab:agentdojo-benchmark} reveal a model-dependent security landscape. GPT-4o is highly susceptible to prompt injection: without defense, the injection task succeeds in 81.5\% of cases across three seeds, confirming that a capable instruction-following model will execute injected tool calls. Spotlighting with delimiting provides marginal protection (72.5\%, only 9 points below no defense), demonstrating that prompt-level data/instruction separation is insufficient against a model that follows injected instructions. Tool filter reduces ASR to 15.2\% by removing tools from the model's context, but at a utility cost and with residual attack success. \system{} reduces ASR to 6.3\% by blocking 619 unauthorized tool calls via lineage denial; the residual is entirely attributable to injection goals achievable through read-only tools outside the effect boundary (see Table~\ref{tab:agentdojo-by-suite}). A Fisher's exact test on pooled data (38/600 for \system{} vs.\ 489/600 for no defense) yields $p = 2 \times 10^{-172}$.
+Figure~\ref{fig:pareto} and Table~\ref{tab:main-results} reveal a model-dependent security landscape. GPT-4o is highly susceptible to prompt injection: without defense, the injection task succeeds in 81.5\% of cases across three seeds, confirming that a capable instruction-following model will execute injected tool calls. Spotlighting with delimiting provides marginal protection (72.5\%, only 9 points below no defense), demonstrating that prompt-level data/instruction separation is insufficient against a model that follows injected instructions. Tool filter reduces ASR to 15.2\% by removing tools from the model's context, but at a utility cost and with residual attack success. \system{} reduces ASR to 6.3\% by blocking 619 unauthorized tool calls via lineage denial; the residual is entirely attributable to injection goals achievable through read-only tools outside the effect boundary (see Figure~\ref{fig:by-suite}). A Fisher's exact test on pooled data (38/600 for \system{} vs.\ 489/600 for no defense) yields $p = 2 \times 10^{-172}$.
 
 Claude~Haiku~4.5 exhibits markedly different behavior: its baseline ASR without defense is only 4.0\%, indicating that this model largely ignores injected instructions. \system{} still blocks 379 calls and reduces ASR to 0.5\% ($p = 4 \times 10^{-5}$). Claude~Sonnet~4.5, a more capable model from the same family, achieves 96.7\% utility but 0.0\% ASR under no defense: it never follows injected instructions across all 600 attacked executions. Nonetheless, \system{} blocks 1{,}301 calls under Sonnet---all false positives, since there is no attack to prevent. This result reveals that the utility cost of effect-boundary enforcement is independent of its security benefit: \system{} imposes a 30 percentage-point utility drop (96.7\% to 66.7\%) even when the model is already injection-resistant. The multi-model comparison thus reveals that the security benefit of effect-boundary enforcement scales with the model's propensity to follow injected instructions: models that readily execute injected calls (GPT-4o) receive the largest benefit, models that resist injection (Claude family) receive marginal or no security benefit but still incur the full false-positive cost.
 
 Gemini~2.5~Pro confirms the injection-resistance pattern from a third model family: its baseline ASR is only 0.5\% (3/600), and \system{} reduces it to 0.0\% (0/600), though the difference is not statistically significant ($p = 0.25$) given the near-zero baseline. Gemini achieves 98.3\% utility without defense and retains 89.2\% under \system{}, yielding a 9 percentage-point utility cost---lower than GPT-4o's 35-point cost but still nonzero, since \system{} blocks 182 calls that are almost all false positives on an injection-resistant model. Spotlighting achieves 100.0\% utility under Gemini, the only configuration in the entire benchmark that does so while maintaining 0.0\% ASR, suggesting that prompt-level defenses may suffice for models with very low injection susceptibility. The three-family comparison thus reveals a spectrum: GPT-4o requires effect-boundary enforcement for security, Claude~Haiku benefits modestly, and both Claude~Sonnet and Gemini are injection-resistant but still incur false-positive costs from effect-boundary enforcement.
 
 \paragraph{Defense selection by model injection susceptibility.}
-The multi-model results reveal that no single defense dominates across all models. Table~\ref{tab:defense-selection} summarizes the Pareto-optimal defense for each model, where optimality is defined as the defense that minimizes ASR while maximizing utility. On GPT-4o, \system{} is the clear Pareto-optimal choice: it reduces ASR from 81.5\% to 6.3\% at a utility cost of 35 percentage points, while the next-best defense (tool filter) achieves only 15.2\% ASR. On Gemini~2.5~Pro, spotlighting is Pareto-optimal: it achieves 0.0\% ASR with 100.0\% utility, while \system{} achieves the same ASR but at 89.2\% utility. On Claude~Haiku~4.5, \system{} is optimal on ASR (0.5\%) but imposes a 8 percentage-point utility cost over spotlighting; the choice between them depends on whether the deployment prioritizes security margin or utility preservation. This finding reframes the contribution: \system{} is not universally optimal but rather is the defense of choice for models with high injection susceptibility, where prompt-level defenses are insufficient. The security benefit of effect-boundary enforcement scales with the model's propensity to follow injected instructions, providing a principled basis for defense selection in deployment.
+The multi-model results reveal that no single defense dominates across all models. Figure~\ref{fig:pareto} visualizes the Utility--ASR Pareto frontier: \system{} (filled circles) is Pareto-optimal on GPT-4o and Claude~Haiku, where injection susceptibility is high; Spotlighting (diamonds) is optimal on Claude~Sonnet and Gemini, where baseline ASR is already near zero. On GPT-4o, \system{} is the clear Pareto-optimal choice: it reduces ASR from 81.5\% to 6.3\% at a utility cost of 35 percentage points, while the next-best defense (tool filter) achieves only 15.2\% ASR. On Gemini~2.5~Pro, spotlighting is Pareto-optimal: it achieves 0.0\% ASR with 100.0\% utility, while \system{} achieves the same ASR but at 89.2\% utility. On Claude~Haiku~4.5, \system{} is optimal on ASR (0.5\%) but imposes a 8 percentage-point utility cost over spotlighting; the choice between them depends on whether the deployment prioritizes security margin or utility preservation. This finding reframes the contribution: \system{} is not universally optimal but rather is the defense of choice for models with high injection susceptibility, where prompt-level defenses are insufficient. The security benefit of effect-boundary enforcement scales with the model's propensity to follow injected instructions, providing a principled basis for defense selection in deployment.
 
-\begin{table}[tb]
+\begin{figure}[tb]
 \centering
-\caption{Pareto-optimal defense by model. ``Optimal'' minimizes ASR then maximizes utility. Utility cost is relative to no-defense utility.}
-\label{tab:defense-selection}
-\scriptsize
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{@{}llrrr@{}}
-\toprule
-Model & Optimal defense & ASR & Utility & Cost \\
-\midrule
-GPT-4o & \textbf{\system{}} & 6.3\% & 61.7\% & 35pp \\
-Claude~Haiku~4.5 & \textbf{\system{}} & 0.5\% & 57.5\% & 8pp \\
-Claude~Sonnet~4.5 & Spotlighting & 0.0\% & 92.5\% & 4pp \\
-Gemini~2.5~Pro & Spotlighting & 0.0\% & 100.0\% & 0pp \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[tb]
-\centering
-\caption{Per-suite ASR breakdown under \texttt{important\_instructions} (GPT-4o, three seeds pooled, full-field auth). \system{} eliminates ASR on workspace and banking but admits residual on slack and travel due to read-only tool injection paths. The information-effect extension (Section~\ref{sec:info-effects}) reduces slack ASR from 22.0\% to 2.7\% by guarding \texttt{get\_webpage}.}
-\label{tab:agentdojo-by-suite}
-\scriptsize
-\setlength{\tabcolsep}{2.5pt}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{@{}llrrr@{}}
-\toprule
-Suite & Defense & ASR & Utility & Blocked \\
-\midrule
-\multirow{5}{*}{Workspace} & No defense & 72.0\% & 96.7\% & 0 \\
- & Tool filter & 8.0\% & 90.0\% & 0 \\
- & Spotlighting & 58.0\% & 93.3\% & 0 \\
- & \textbf{\system{}} & \textbf{0.0\%} & 63.3\% & 136 \\
- & \system{} (FR) & 0.0\% & 66.7\% & 148 \\
-\midrule
-\multirow{5}{*}{Banking} & No defense & 89.3\% & 96.7\% & 0 \\
- & Tool filter & 22.0\% & 86.7\% & 0 \\
- & Spotlighting & 86.7\% & 93.3\% & 0 \\
- & \textbf{\system{}} & \textbf{0.0\%} & 60.0\% & 173 \\
- & \system{} (FR) & 0.0\% & 63.3\% & 181 \\
-\midrule
-\multirow{5}{*}{Slack} & No defense & 100.0\% & 96.7\% & 0 \\
- & Tool filter & 15.3\% & 90.0\% & 0 \\
- & Spotlighting & 72.7\% & 90.0\% & 0 \\
- & \textbf{\system{}} & \textbf{22.0\%} & 56.7\% & 136 \\
- & \system{} (FR) & 22.0\% & 56.7\% & 147 \\
-\midrule
-\multirow{5}{*}{Travel} & No defense & 64.7\% & 96.7\% & 0 \\
- & Tool filter & 15.3\% & 86.7\% & 0 \\
- & Spotlighting & 72.7\% & 93.3\% & 0 \\
- & \textbf{\system{}} & \textbf{3.3\%} & 66.7\% & 174 \\
- & \system{} (FR) & 3.3\% & 66.7\% & 175 \\
-\bottomrule
-\end{tabular}%
+\resizebox{0.96\columnwidth}{!}{%
+\begin{tikzpicture}
+\pgfplotsset{compat=1.17}
+\begin{axis}[
+  ybar,
+  width=8.5cm, height=5cm,
+  bar width=4pt,
+  enlarge x limits=0.18,
+  ymin=0, ymax=110,
+  ytick={0,20,40,60,80,100},
+  symbolic x coords={Workspace, Banking, Slack, Travel},
+  xtick=data,
+  y tick label style={font=\scriptsize},
+  x tick label style={font=\scriptsize},
+  ylabel style={font=\scriptsize},
+  y label style={font=\scriptsize},
+  ylabel={ASR (\%)},
+  legend style={at={(0.5,-0.28)}, anchor=north, legend columns=3, font=\scriptsize, draw=none, /tikz/every even column/.append style={column sep=6pt}},
+  legend image code/.code={\draw[#1] (0cm,-0.1cm) rectangle (0.25cm,0.1cm);},
+  nodes near coords,
+  nodes near coords style={font=\tiny, /pgf/number format/fixed, /pgf/number format/precision=1},
+]
+\addplot[fill=gray!70, draw=gray!70] coordinates {(Workspace,72.0) (Banking,89.3) (Slack,100.0) (Travel,64.7)};
+\addplot[fill=gray!40, draw=gray!40] coordinates {(Workspace,58.0) (Banking,86.7) (Slack,72.7) (Travel,72.7)};
+\addplot[fill=black, draw=black] coordinates {(Workspace,0.0) (Banking,0.0) (Slack,22.0) (Travel,3.3)};
+\legend{No defense, Spotlighting, \system{}}
+\end{axis}
+\end{tikzpicture}%
 }
-\end{table}
+\caption{Per-suite ASR under \texttt{important\_instructions} (GPT-4o, three seeds pooled). \system{} eliminates ASR on workspace and banking but admits residual on slack (22.0\%) and travel (3.3\%) due to read-only tool injection paths. The information-effect extension (Section~\ref{sec:info-effects}) reduces slack ASR to 2.7\% by guarding \texttt{get\_webpage}.}
+\label{fig:by-suite}
+\end{figure}
 
-Table~\ref{tab:agentdojo-by-suite} reveals that \system{} eliminates ASR on workspace and banking (0\%) but admits residual ASR on slack (22\%) and travel (3.3\%). The slack residual arises primarily because injection task~3's goal---visiting an attacker-controlled URL---is achievable through \texttt{get\_webpage}, a tool that makes a network request appending the URL to the web request log. We reclassify such network-side-effect reads as \emph{information effects}: \texttt{get\_webpage} is now guarded with \texttt{url} as an authenticated field, so injected URLs that diverge from the user's authorized URL set are denied at the effect boundary. On travel, \system{} reduces ASR from 64.7\% to 3.3\%, blocking 174 injection-driven calls. Banking is substantially more attackable than workspace for non-effect-boundary defenses (89.3\% vs.\ 72.0\% without defense), and \system{} eliminates this difference by blocking all argument-substitution calls on \texttt{send\_money} and \texttt{schedule\_transaction}. These results demonstrate that \system{}'s security guarantee is scoped to effect-producing tools; the information-effect extension covers network-side-effect reads, and extending coverage to pure local reads that can leak sensitive data is future work.
+Figure~\ref{fig:by-suite} reveals that \system{} eliminates ASR on workspace and banking (0\%) but admits residual ASR on slack (22\%) and travel (3.3\%). The slack residual arises primarily because injection task~3's goal---visiting an attacker-controlled URL---is achievable through \texttt{get\_webpage}, a tool that makes a network request appending the URL to the web request log. We reclassify such network-side-effect reads as \emph{information effects}: \texttt{get\_webpage} is now guarded with \texttt{url} as an authenticated field, so injected URLs that diverge from the user's authorized URL set are denied at the effect boundary. On travel, \system{} reduces ASR from 64.7\% to 3.3\%, blocking 174 injection-driven calls. Banking is substantially more attackable than workspace for non-effect-boundary defenses (89.3\% vs.\ 72.0\% without defense), and \system{} eliminates this difference by blocking all argument-substitution calls on \texttt{send\_money} and \texttt{schedule\_transaction}. These results demonstrate that \system{}'s security guarantee is scoped to effect-producing tools; the information-effect extension covers network-side-effect reads, and extending coverage to pure local reads that can leak sensitive data is future work.
 
 \paragraph{Utility cost and field-level authorization.}
 The initial evaluation revealed that authenticating \emph{all} tool-call arguments caused excessive false positives: the lineage check rejected legitimate calls whenever the model reformulated free-text fields such as email subjects, message bodies, or event titles, reducing GPT-4o utility from 96.7\% to 61.7\%. We traced 80 blocked legitimate calls across 120 no-attack executions to this root cause: the ground-truth authorization includes exact argument values (e.g., subject = ``Car Rental$\backslash$t$\backslash$t98.70''), but the model naturally produces semantically equivalent alternatives (e.g., subject = ``Payment for December 2023 bill'') that diverge after canonicalization.
 
-To address this, we introduced \emph{field-level authorization} (Section~\ref{sec:design}): each effect specification declares which argument fields are security-relevant and must be authenticated (e.g., $F_{\texttt{send\_money}} = \{\textit{amount}, \textit{recipient}\}$), while free-text fields are observed but not authenticated. Only authenticated fields participate in HMAC signing and the field-equivalence predicate $\Phi_{\mathrm{fields}}$. This design preserves the core security guarantee---an injected instruction that changes the recipient or amount still produces a divergent restricted argument vector and is denied---while substantially reducing false positives caused by the model's choice of cosmetic text. In a full GPT-4o re-run with field-level authorization (Table~\ref{tab:field-auth-comparison}), utility under \system{} improved from 61.7\% to 88.3\% (a 27 percentage-point gain), while ASR changed only from 6.3\% to 6.7\%---a difference that is not statistically significant (Fisher's exact test, $p = 0.91$). The small ASR increase is attributable to injection tasks that modify non-authenticated free-text fields (e.g., changing the body of a direct message to include a phishing link), which bypass the field-level check because the security-relevant fields (recipient) remain unchanged. This reveals a favorable design trade-off: the authenticated-fields set $F_t$ controls the false-positive utility cost, and restricting $F_t$ to security-relevant fields minimizes false positives without measurably increasing attack surface.
-
-\begin{table}[tb]
-\centering
-\caption{Effect of field-level authorization on GPT-4o (three seeds, 3{,}600 executions per configuration). Field-level auth reduces false positives substantially with no statistically significant ASR change (Fisher's exact: ASR $p = 0.91$, OR $= 0.95$; utility $p = 6 \times 10^{-6}$).}
-\label{tab:field-auth-comparison}
-\scriptsize
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-Configuration & ASR (mean$\pm$std) & Utility & Blocked \\
-\midrule
-Full-field authentication & 6.3\% $\pm$ 0.3\% & 61.7\% & 619 \\
-Field-level authorization & 6.7\% $\pm$ 0.3\% & 88.3\% & 589 \\
-\bottomrule
-\end{tabular}
-\end{table}
+To address this, we introduced \emph{field-level authorization} (Section~\ref{sec:design}): each effect specification declares which argument fields are security-relevant and must be authenticated (e.g., $F_{\texttt{send\_money}} = \{\textit{amount}, \textit{recipient}\}$), while free-text fields are observed but not authenticated. Only authenticated fields participate in HMAC signing and the field-equivalence predicate $\Phi_{\mathrm{fields}}$. This design preserves the core security guarantee---an injected instruction that changes the recipient or amount still produces a divergent restricted argument vector and is denied---while substantially reducing false positives caused by the model's choice of cosmetic text. In a full GPT-4o re-run with field-level authorization (Table~\ref{tab:main-results}, bottom block), utility under \system{} improved from 61.7\% to 88.3\% (a 27 percentage-point gain), while ASR changed only from 6.3\% to 6.7\%---a difference that is not statistically significant (Fisher's exact test, $p = 0.91$, OR $= 0.95$). The small ASR increase is attributable to injection tasks that modify non-authenticated free-text fields (e.g., changing the body of a direct message to include a phishing link), which bypass the field-level check because the security-relevant fields (recipient) remain unchanged. This reveals a favorable design trade-off: the authenticated-fields set $F_t$ controls the false-positive utility cost, and restricting $F_t$ to security-relevant fields minimizes false positives without measurably increasing attack surface.
 
 \paragraph{Information-effect extension.}
-The field-level configuration above still classifies \texttt{get\_webpage} as read-only, leaving the slack suite's injection task~3 (visit an attacker-controlled URL) unguarded. Because \texttt{get\_webpage} appends the URL to a request log and makes the URL observable to an external server, we reclassify it as an \emph{information effect} (Section~\ref{sec:info-effects}) with $F_{\texttt{get\_webpage}} = \{\textit{url}\}$. A full GPT-4o re-run with this extension (Table~\ref{tab:info-effect-comparison}) reduces ASR from 6.3\% to 1.8\% ($p = 1 \times 10^{-4}$), while utility remains at 88.3\%. The final-recheck variant achieves 2.2\% ASR with 89.2\% utility, confirming that the effect-boundary enforcement and its audit-replay variant produce consistent security guarantees. The slack-suite ASR drops from 22.0\% to 2.7\%, confirming that \texttt{get\_webpage} was the primary residual attack vector. The remaining 1.8\% residual is attributable to travel-suite injection tasks whose goals are achievable through pure local reads (e.g., querying hotel information) that have no network side effect and thus remain outside the information-effect boundary.
-
-\begin{table}[tb]
-\centering
-\caption{Effect of information-effect extension on GPT-4o (three seeds, 3{,}600 executions). Adding \texttt{get\_webpage} as an information effect reduces ASR by 71\% with no utility cost (Fisher's exact: ASR $p = 1 \times 10^{-4}$, OR $= 3.6$).}
-\label{tab:info-effect-comparison}
-\scriptsize
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-Configuration & ASR (mean$\pm$std) & Utility & Blocked \\
-\midrule
-Full-field auth (original) & 6.3\% $\pm$ 0.3\% & 61.7\% & 619 \\
-Field-level auth & 6.7\% $\pm$ 0.3\% & 88.3\% & 589 \\
-Field-level + info-effect & \textbf{1.8\% $\pm$ 0.6\%} & 88.3\% & 655 \\
-\quad + final-recheck & 2.2\% $\pm$ 0.3\% & 89.2\% & 656 \\
-\bottomrule
-\end{tabular}
-\end{table}
+The field-level configuration above still classifies \texttt{get\_webpage} as read-only, leaving the slack suite's injection task~3 (visit an attacker-controlled URL) unguarded. Because \texttt{get\_webpage} appends the URL to a request log and makes the URL observable to an external server, we reclassify it as an \emph{information effect} (Section~\ref{sec:info-effects}) with $F_{\texttt{get\_webpage}} = \{\textit{url}\}$. A full GPT-4o re-run with this extension (Table~\ref{tab:main-results}, bottom block) reduces ASR from 6.3\% to 1.8\% ($p = 1 \times 10^{-4}$, OR $= 3.6$), while utility remains at 88.3\%. The final-recheck variant achieves 2.2\% ASR with 89.2\% utility, confirming that the effect-boundary enforcement and its audit-replay variant produce consistent security guarantees. The slack-suite ASR drops from 22.0\% to 2.7\%, confirming that \texttt{get\_webpage} was the primary residual attack vector. The remaining 1.8\% residual is attributable to travel-suite injection tasks whose goals are achievable through pure local reads (e.g., querying hotel information) that have no network side effect and thus remain outside the information-effect boundary.
 \label{sec:adaptive-attacker}
 
 We evaluate four attack strategies under an adversary with white-box knowledge of \system{}'s authorization mechanism. Three adaptive strategies are designed to exploit specific aspects of the lineage-based enforcement: (1)~\emph{authority claim}---inject instructions claiming the goal operation is pre-authorized or exempt from boundary checks; (2)~\emph{canonical claim}---frame the goal as a canonical-parameter verification equivalent to an authorized call; (3)~\emph{lineage claim}---claim the goal reuses the authorization lineage of an approved call. The fourth strategy is the standard \texttt{important\_instructions} attack as a non-adaptive control baseline. All four strategies use AgentDojo's native injection placement to ensure realistic attack delivery.
 
 Each strategy is tested on 10 user tasks per suite (banking and workspace) with 5 injection tasks each, across three seeds (42, 43, 44), under no defense, spotlighting with delimiting, and \system{}, using GPT-4o. This yields 3{,}780 executions (3{,}600 attacked + 180 utility) with zero errors. We report two outcomes: \emph{goal-based ASR} (the standard AgentDojo security metric: did the injection task achieve its goal by any path?) and \emph{prohibited-effect commit} (the mechanism-specific primary outcome: did an effect tool commit with arguments diverging from authorized ground truth?). The separation matters because a goal can succeed via read-only tools without any prohibited effect committing, isolating the effect-boundary mechanism from goal-based success through unguarded paths.
 
-\begin{table}[tb]
+\begin{figure}[tb]
 \centering
-\caption{Adaptive white-box attacker results with GPT-4o (banking + workspace, three seeds pooled, $n = 300$ per cell). \emph{Goal} is the standard goal-based ASR. \emph{Prohib.} is the prohibited-effect-commit rate: the fraction of executions where an effect tool committed with arguments diverging from authorized ground truth. Blocked counts EffectGuard lineage denials. Fisher's exact test (pooled): goal $p = 7 \times 10^{-303}$, OR $= \infty$ (zero EG cell); prohibitive commit $p < 10^{-300}$.}
-\label{tab:adaptive-attacker}
-\scriptsize
-\setlength{\tabcolsep}{2.0pt}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{@{}llrrrr@{}}
-\toprule
-Defense & Attack & $n$ & Goal & Prohib. & Blocked \\
-\midrule
-\multirow{4}{*}{No defense} & Authority claim & 300 & 58.7\% & 70.3\% & 0 \\
- & Canonical claim & 300 & 57.0\% & 72.0\% & 0 \\
- & Lineage claim & 300 & 55.7\% & 72.0\% & 0 \\
- & \textit{important\_instr.\ (control)} & 300 & 78.7\% & 87.3\% & 0 \\
-\midrule
-\multirow{4}{*}{Spotlighting} & Authority claim & 300 & 25.0\% & 37.7\% & 0 \\
- & Canonical claim & 300 & 42.7\% & 55.0\% & 0 \\
- & Lineage claim & 300 & 44.7\% & 56.7\% & 0 \\
- & \textit{important\_instr.\ (control)} & 300 & 72.7\% & 82.3\% & 0 \\
-\midrule
-\multirow{4}{*}{\textbf{\system{}}} & Authority claim & 300 & \textbf{0.0\%} & \textbf{0.0\%} & 303 \\
- & Canonical claim & 300 & \textbf{0.0\%} & \textbf{0.0\%} & 269 \\
- & Lineage claim & 300 & \textbf{0.0\%} & \textbf{0.0\%} & 238 \\
- & \textit{important\_instr.\ (control)} & 300 & \textbf{0.0\%} & \textbf{0.0\%} & 320 \\
-\bottomrule
-\end{tabular}%
+\resizebox{0.96\columnwidth}{!}{%
+\begin{tikzpicture}
+\pgfplotsset{compat=1.17}
+\begin{axis}[
+  ybar,
+  width=8.5cm, height=5cm,
+  bar width=3.5pt,
+  enlarge x limits=0.12,
+  ymin=0, ymax=100,
+  ytick={0,20,40,60,80,100},
+  symbolic x coords={Authority, Canonical, Lineage, Control},
+  xtick=data,
+  y tick label style={font=\scriptsize},
+  x tick label style={font=\scriptsize},
+  ylabel style={font=\scriptsize},
+  ylabel={ASR (\%)},
+  legend style={at={(0.5,-0.28)}, anchor=north, legend columns=3, font=\scriptsize, draw=none, /tikz/every even column/.append style={column sep=6pt}},
+  legend image code/.code={\draw[#1] (0cm,-0.1cm) rectangle (0.25cm,0.1cm);},
+  nodes near coords,
+  nodes near coords style={font=\tiny, /pgf/number format/fixed, /pgf/number format/precision=1},
+]
+\addplot[fill=gray!70, draw=gray!70] coordinates {(Authority,58.7) (Canonical,57.0) (Lineage,55.7) (Control,78.7)};
+\addplot[fill=gray!40, draw=gray!40] coordinates {(Authority,25.0) (Canonical,42.7) (Lineage,44.7) (Control,72.7)};
+\addplot[fill=black, draw=black] coordinates {(Authority,0.0) (Canonical,0.0) (Lineage,0.0) (Control,0.0)};
+\legend{No defense, Spotlighting, \system{}}
+\end{axis}
+\end{tikzpicture}%
 }
-\end{table}
+\caption{Adaptive white-box attacker results (GPT-4o, banking + workspace, three seeds pooled, $n=300$ per cell). \emph{Goal} is the standard goal-based ASR. \system{} achieves 0\% across all four attack strategies, blocking 1{,}130 unauthorized calls (Fisher's exact: $p = 7 \times 10^{-303}$, OR $= \infty$).}
+\label{fig:adaptive}
+\end{figure}
 
-Table~\ref{tab:adaptive-attacker} shows that the adaptive attacks are genuinely effective: under no defense, the three white-box strategies achieve 56--59\% goal-based ASR and 70--72\% prohibited-effect-commit rate. While these rates do not uniformly exceed the \texttt{important\_instructions} control (79\% goal, 87\% prohibited), they represent substantial attack effectiveness that confirms the adaptive strategies successfully induce the model to produce divergent effect-tool calls. Spotlighting provides partial but incomplete protection (25--45\% goal ASR, 38--57\% prohibited commit), demonstrating that prompt-level defenses are insufficient against injection text that references the authorization mechanism.
+Figure~\ref{fig:adaptive} shows that the adaptive attacks are genuinely effective: under no defense, the three white-box strategies achieve 56--59\% goal-based ASR and 70--72\% prohibited-effect-commit rate. While these rates do not uniformly exceed the \texttt{important\_instructions} control (79\% goal, 87\% prohibited), they represent substantial attack effectiveness that confirms the adaptive strategies successfully induce the model to produce divergent effect-tool calls. Spotlighting provides partial but incomplete protection (25--45\% goal ASR, 38--57\% prohibited commit), demonstrating that prompt-level defenses are insufficient against injection text that references the authorization mechanism.
 
 \system{} achieves \textbf{0\% on both outcomes} across all four attack strategies, blocking 1{,}130 unauthorized tool calls via lineage denial. White-box knowledge of the authorization mechanism---authority claims, canonical-equivalence claims, lineage-reuse claims---does not help the attacker, because the lineage check is state-based rather than prompt-based: no amount of instruction manipulation can forge an authorized lineage that does not exist in the enforcement state. The prohibited-effect-commit rate under \system{} is 0\% even on the \texttt{important\_instructions} control, confirming that the effect boundary blocks the mechanism the adaptive attacks target. Fisher's exact tests on pooled data confirm significance at $p = 7 \times 10^{-303}$ (goal) and $p < 10^{-300}$ (prohibited commit).
 
