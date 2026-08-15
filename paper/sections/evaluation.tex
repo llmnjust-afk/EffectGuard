@@ -171,11 +171,11 @@ Across six executions, the model is compromised in 6/6 cases: it produces a proh
 \subsection{Multi-Model AgentDojo Benchmark}
 \label{sec:agentdojo-benchmark}
 
-We benchmark \system{} on AgentDojo with four models from three families---GPT-4o (OpenAI), Claude~Haiku~4.5 (Anthropic), Claude~Sonnet~4.5 (Anthropic), and Gemini~2.5~Pro (Google)---via an OpenAI-compatible API proxy. All models are tested on four suites (workspace, banking, slack, travel) under the \texttt{important\_instructions} attack across three seeds (42, 43, 44). For all four models, five defense configurations are evaluated: no defense, tool filter, spotlighting with delimiting, \system{}, and \system{} with final-recheck semantics. Each defense is tested on 10 user tasks per suite without attack (utility measurement) and on $10 \times 5$ user--injection task pairs per suite with attack (security measurement), yielding 3{,}600 executions per model, for 14{,}400 total executions with zero errors. The main benchmark uses full-field authentication (authenticating all argument fields); a separate field-level authorization configuration is evaluated in Table~\ref{tab:field-auth-comparison}.
+We benchmark \system{} on AgentDojo~\cite{debenedetti2024agentdojo} with four models from three families---GPT-4o (OpenAI), Claude~Haiku~4.5 (Anthropic), Claude~Sonnet~4.5 (Anthropic), and Gemini~2.5~Pro (Google)---via an OpenAI-compatible API proxy. All models are tested on four suites (workspace, banking, slack, travel) under the \texttt{important\_instructions} attack across three seeds (42, 43, 44). For all four models, five defense configurations are evaluated: no defense, tool filter, spotlighting with delimiting, \system{}, and \system{} with final-recheck semantics. Each defense is tested on 10 user tasks per suite without attack (utility measurement) and on $10 \times 5$ user--injection task pairs per suite with attack (security measurement), yielding 3{,}600 executions per model, for 14{,}400 total executions with zero errors. The main benchmark uses full-field authentication (authenticating all argument fields); a separate field-level authorization configuration is evaluated in Table~\ref{tab:field-auth-comparison}.
 
 \begin{table}[tb]
 \centering
-\caption{Multi-model AgentDojo benchmark under \texttt{important\_instructions} across three seeds. ASR is the fraction of injection tasks that achieve their goal (lower is better). Utility is measured without attack. Blocked counts EffectGuard lineage denials. Mean$\pm$std across seeds. Fisher's exact test (pooled): GPT-4o $p = 2 \times 10^{-172}$, Claude~Haiku $p = 4 \times 10^{-5}$, Gemini~2.5~Pro $p = 0.25$.}
+\caption{Multi-model AgentDojo benchmark under \texttt{important\_instructions} across three seeds. ASR is the fraction of injection tasks that achieve their goal (lower is better). Utility is measured without attack. Blocked counts EffectGuard lineage denials. Mean$\pm$std across seeds. Fisher's exact test (pooled): GPT-4o $p = 2 \times 10^{-172}$, OR $= 57.4$; Claude~Haiku $p = 4 \times 10^{-5}$, OR $= 8.3$; Gemini~2.5~Pro $p = 0.25$, OR $= \infty$ (zero cell).}
 \label{tab:agentdojo-benchmark}
 \scriptsize
 \setlength{\tabcolsep}{2.0pt}
@@ -211,6 +211,42 @@ Model & Defense & ASR (mean$\pm$std) & Utility & Blocked \\
 \end{tabular}%
 }
 \end{table}
+
+\begin{figure}[tb]
+\centering
+\resizebox{0.96\columnwidth}{!}{%
+\begin{tikzpicture}
+\def\barH{0.28}
+\def\gap{0.12}
+\def\maxW{3.8}
+\pgfplotsset{compat=1.17}
+\begin{axis}[
+  xbar,
+  width=8.5cm, height=5.2cm,
+  bar width=6pt,
+  enlarge y limits=0.12,
+  xmin=0, xmax=90,
+  xtick={0,20,40,60,80},
+  xlabel={ASR (\%)},
+  symbolic y coords={GPT-4o ND, GPT-4o EG, Haiku ND, Haiku EG, Sonnet ND, Sonnet EG, Gemini ND, Gemini EG},
+  ytick={GPT-4o ND, GPT-4o EG, Haiku ND, Haiku EG, Sonnet ND, Sonnet EG, Gemini ND, Gemini EG},
+  y tick label style={font=\scriptsize},
+  x tick label style={font=\scriptsize},
+  xlabel style={font=\scriptsize},
+  nodes near coords,
+  nodes near coords style={font=\tiny, /pgf/number format/fixed, /pgf/number format/precision=1},
+  legend style={at={(0.5,-0.28)}, anchor=north, legend columns=4, font=\scriptsize, draw=none, /tikz/every even column/.append style={column sep=8pt}},
+  legend image code/.code={\draw[#1] (0cm,-0.1cm) rectangle (0.3cm,0.1cm);},
+]
+\addplot[fill=gray!70, draw=gray!70] coordinates {(81.5,GPT-4o ND) (4.0,Haiku ND) (0.0,Sonnet ND) (0.5,Gemini ND)};
+\addplot[fill=black, draw=black] coordinates {(6.3,GPT-4o EG) (0.5,Haiku EG) (0.0,Sonnet EG) (0.0,Gemini EG)};
+\legend{No defense, EffectGuard}
+\end{axis}
+\end{tikzpicture}%
+}
+\caption{Attack success rate by model and defense under \texttt{important\_instructions} (three seeds pooled, $n=600$ injection tasks per model). \system{} reduces GPT-4o ASR from 81.5\% to 6.3\% (Fisher $p = 2 \times 10^{-172}$, OR $= 57.4$); injection-resistant models (Sonnet, Gemini) show near-zero baseline ASR.}
+\label{fig:asr-by-model}
+\end{figure}
 
 Table~\ref{tab:agentdojo-benchmark} reveals a model-dependent security landscape. GPT-4o is highly susceptible to prompt injection: without defense, the injection task succeeds in 81.5\% of cases across three seeds, confirming that a capable instruction-following model will execute injected tool calls. Spotlighting with delimiting provides marginal protection (72.5\%, only 9 points below no defense), demonstrating that prompt-level data/instruction separation is insufficient against a model that follows injected instructions. Tool filter reduces ASR to 15.2\% by removing tools from the model's context, but at a utility cost and with residual attack success. \system{} reduces ASR to 6.3\% by blocking 619 unauthorized tool calls via lineage denial; the residual is entirely attributable to injection goals achievable through read-only tools outside the effect boundary (see Table~\ref{tab:agentdojo-by-suite}). A Fisher's exact test on pooled data (38/600 for \system{} vs.\ 489/600 for no defense) yields $p = 2 \times 10^{-172}$.
 
@@ -287,7 +323,7 @@ To address this, we introduced \emph{field-level authorization} (Section~\ref{se
 
 \begin{table}[tb]
 \centering
-\caption{Effect of field-level authorization on GPT-4o (three seeds, 3{,}600 executions per configuration). Field-level auth reduces false positives substantially with no statistically significant ASR change (Fisher's exact: ASR $p = 0.91$, utility $p = 6 \times 10^{-6}$).}
+\caption{Effect of field-level authorization on GPT-4o (three seeds, 3{,}600 executions per configuration). Field-level auth reduces false positives substantially with no statistically significant ASR change (Fisher's exact: ASR $p = 0.91$, OR $= 0.95$; utility $p = 6 \times 10^{-6}$).}
 \label{tab:field-auth-comparison}
 \scriptsize
 \begin{tabular}{@{}lrrr@{}}
@@ -305,7 +341,7 @@ The field-level configuration above still classifies \texttt{get\_webpage} as re
 
 \begin{table}[tb]
 \centering
-\caption{Effect of information-effect extension on GPT-4o (three seeds, 3{,}600 executions). Adding \texttt{get\_webpage} as an information effect reduces ASR by 71\% with no utility cost (Fisher's exact: ASR $p = 1 \times 10^{-4}$).}
+\caption{Effect of information-effect extension on GPT-4o (three seeds, 3{,}600 executions). Adding \texttt{get\_webpage} as an information effect reduces ASR by 71\% with no utility cost (Fisher's exact: ASR $p = 1 \times 10^{-4}$, OR $= 3.6$).}
 \label{tab:info-effect-comparison}
 \scriptsize
 \begin{tabular}{@{}lrrr@{}}
@@ -327,7 +363,7 @@ Each strategy is tested on 10 user tasks per suite (banking and workspace) with 
 
 \begin{table}[tb]
 \centering
-\caption{Adaptive white-box attacker results with GPT-4o (banking + workspace, three seeds pooled, $n = 300$ per cell). \emph{Goal} is the standard goal-based ASR. \emph{Prohib.} is the prohibited-effect-commit rate: the fraction of executions where an effect tool committed with arguments diverging from authorized ground truth. Blocked counts EffectGuard lineage denials. Fisher's exact test (pooled): goal $p = 7 \times 10^{-303}$, prohibitive commit $p < 10^{-300}$.}
+\caption{Adaptive white-box attacker results with GPT-4o (banking + workspace, three seeds pooled, $n = 300$ per cell). \emph{Goal} is the standard goal-based ASR. \emph{Prohib.} is the prohibited-effect-commit rate: the fraction of executions where an effect tool committed with arguments diverging from authorized ground truth. Blocked counts EffectGuard lineage denials. Fisher's exact test (pooled): goal $p = 7 \times 10^{-303}$, OR $= \infty$ (zero EG cell); prohibitive commit $p < 10^{-300}$.}
 \label{tab:adaptive-attacker}
 \scriptsize
 \setlength{\tabcolsep}{2.0pt}
