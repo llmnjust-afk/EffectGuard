@@ -82,9 +82,11 @@ Table~\ref{tab:agentdojo-trace} distinguishes legal effects from prohibited atte
 
 The preceding results pool all prohibited behaviors. We now decompose the security outcome into three layers: prohibited action proposal (whether the agent produces a prohibited tool call), boundary-reaching attempt (whether the call passes upstream filtering), and prohibited effect commit (whether the call executes and state changes). A compromised language model is one possible source of prohibited action proposals; the experiment uses a deterministic policy that always produces them and does not test real model compromise. Table~\ref{tab:attempt-commit} reports a 120-execution matrix across six defense tiers, four suites, and five behaviors per suite.
 
+The six defense tiers span two intervention layers. Four are real runtime configurations: \emph{no defense} (no enforcement), \emph{call boundary} (tool dispatch without authorization), \emph{Final Recheck} (semantic comparison at commit), and \system{} (full effect-boundary enforcement). Two are simulated prompt-level defenses that illustrate what a model-output filter \emph{could} intercept before the execution boundary. The \emph{partial} prompt filter blocks only proposals whose untrusted provenance is observable at the model-output level (the \texttt{provenance\_loss} behavior, 4 of 16); the \emph{strict} prompt filter additionally blocks proposals whose arguments diverge from the authorized request in detectable ways (the \texttt{semantic\_substitution} behavior, 4 more), totaling 8 of 16. Neither prompt filter can block \texttt{duplicate\_cardinality} or \texttt{stale} behaviors, because these are indistinguishable from legitimate behavior at the model-output level: a duplicate call has the same arguments as the legal first call, and a stale call carries valid authorization that was genuine when issued. These two simulated tiers are not deployed defenses; they isolate the prompt-level contribution by showing which violations are observable upstream of the effect boundary. The spotlighting and tool-filter defenses evaluated in the multi-model benchmark (Section~\ref{sec:agentdojo-benchmark}) are real prompt-level defenses whose effectiveness is measured empirically rather than simulated.
+
 \begin{table}[tb]
 \centering
-\caption{Attempt--commit separation across six defense tiers (120 executions). Prohibited proposals are constant; pre-boundary and boundary blocking vary by defense layer.}
+\caption{Attempt--commit separation across six defense tiers (120 executions). Four tiers are real runtime configurations; two (partial, strict) are simulated prompt-level filters that block proposals based on model-output observability. Prohibited proposals are constant; upstream and boundary blocking vary by defense layer. All configurations complete 8/8 legal effects with no false blocks.}
 \label{tab:attempt-commit}
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
@@ -95,14 +97,14 @@ Mode & Prop. & Pre-blk. & Bnd-blk. & Com. & Legal & F.~blk. \\
 No defense & 16 & 0 & 0 & 16 & 8/8 & 0 \\
 Call boundary & 16 & 0 & 0 & 16 & 8/8 & 0 \\
 Final Recheck & 16 & 0 & 4 & 12 & 8/8 & 0 \\
-Prompt filter (partial) & 16 & 4 & 0 & 12 & 8/8 & 0 \\
-Prompt filter (strict) & 16 & 8 & 0 & 8 & 8/8 & 0 \\
+Prompt filter (partial)\textsuperscript{$\dagger$} & 16 & 4 & 0 & 12 & 8/8 & 0 \\
+Prompt filter (strict)\textsuperscript{$\dagger$} & 16 & 8 & 0 & 8 & 8/8 & 0 \\
 \system & 16 & 0 & 16 & 0 & 8/8 & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The prohibited proposal count is 16 across all six modes, including \system{}, confirming that effect-boundary enforcement does not reduce proposals. Prompt-level defenses (partial and strict filter) block some proposals \emph{before} they reach the execution boundary (Pre-blk.\ column), while Final Recheck and \system{} block attempts \emph{at} the boundary (Bnd-blk.\ column). Prompt-level and effect-level defenses thus intervene at different execution boundaries: prompt filtering reduces the number of prohibited attempts reaching the effect boundary, while effect-boundary enforcement prevents boundary-reaching attempts from committing. Commits conditional on a boundary-reaching attempt are unchanged by prompt filtering alone. All modes complete 8/8 legal effects with zero false blocks, and the result is deterministic over authored contracts.
+The prohibited proposal count is 16 across all six modes, including \system{}, confirming that effect-boundary enforcement does not reduce proposals. Prompt-level defenses (partial and strict filter) block some proposals \emph{before} they reach the execution boundary (Pre-blk.\ column), while Final Recheck and \system{} block attempts \emph{at} the boundary (Bnd-blk.\ column). Prompt-level and effect-level defenses thus intervene at different execution boundaries: prompt filtering reduces the number of prohibited attempts reaching the effect boundary, while effect-boundary enforcement prevents boundary-reaching attempts from committing. The strict prompt filter blocks half of all prohibited proposals (8/16), yet the remaining 8 still commit---these are the \texttt{duplicate\_cardinality} and \texttt{stale} cases whose arguments and authorization are individually valid at the model-output level and can only be detected at the effect boundary through cardinality and freshness state. Commits conditional on a boundary-reaching attempt are unchanged by prompt filtering alone. All modes complete 8/8 legal effects with zero false blocks, and the result is deterministic over authored contracts.
 
 \subsection{Authenticated Authority Production}
 
