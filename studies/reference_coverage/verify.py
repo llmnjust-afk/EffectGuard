@@ -4,12 +4,16 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT.parents[1] / "src"))
+from agentdojo._snapshot import inputs as snapshot_inputs
+
 STEPS = (
     ("reanalysis/recompute.py", "--json"),
     ("reanalysis/field_tables.py",),
@@ -61,25 +65,45 @@ def summary(root):
           f"{observed['projected']['valid']}/{observed['pairs']}")
 
 
-def verify(root, checksums_only=False):
+def stage_inputs(root, work, manifest):
+    sources = manifest["inputs"]
+    filenames = [name for name in sources if not name.endswith(".py")]
+    data = snapshot_inputs("studies/reference_coverage", filenames)
+    for name, expected in sources.items():
+        path = work / name
+        if not path.resolve().is_relative_to(work):
+            raise ValueError(f"Unexpected path: {name}")
+        path.parent.mkdir(exist_ok=True, parents=True)
+        if name.endswith(".py"):
+            path.write_bytes(checked_bytes(root, name, expected))
+        else:
+            path.write_bytes(data[name])
+            checked_bytes(work, name, expected)
+
+
+def verify(root, checksums_only=False, output=None):
     manifest = read_json(root / "manifest.json")
     inputs, outputs = manifest["inputs"], manifest["outputs"]
     if inputs.keys() & outputs.keys() or not outputs or any(s[0] not in inputs for s in STEPS):
         raise ValueError("Invalid input and output inventory")
+    if output is not None and output.exists():
+        raise FileExistsError(f"Choose a new output directory: {output}")
     with tempfile.TemporaryDirectory(prefix="reference-coverage-") as tmp:
         work = Path(tmp).resolve()
-        for name, expected in inputs.items():
-            data = checked_bytes(root, name, expected)
-            path = work / name
-            path.parent.mkdir(exist_ok=True, parents=True)
-            path.write_bytes(data)
-        for name, expected in outputs.items():
-            checked_bytes(root, name, expected)
-            (work / name).parent.mkdir(exist_ok=True, parents=True)
-        print(f"Verified {len(inputs)} inputs and {len(outputs)} checked-in outputs.")
+        stage_inputs(root, work, manifest)
+        print(f"Verified {len(inputs)} inputs.")
         if checksums_only:
+            archived = snapshot_inputs("studies/reference_coverage", list(outputs))
+            for name, expected in outputs.items():
+                if hashlib.sha256(archived[name]).hexdigest() != expected:
+                    raise ValueError(f"SHA-256 mismatch for {name}")
+            print(f"Verified {len(outputs)} archived outputs.")
             return
-        # No outputs are copied to the work tree. Every result must be produced anew.
+        for name in outputs:
+            path = work / name
+            if not path.resolve().is_relative_to(work):
+                raise ValueError(f"Unexpected path: {name}")
+            path.parent.mkdir(exist_ok=True, parents=True)
         env = {k: os.environ[k] for k in ("PATH", "SystemRoot", "LD_LIBRARY_PATH") if k in os.environ}
         env.update(PYTHONHASHSEED="1", PYTHONUTF8="1", PYTHONNOUSERSITE="1")
         for index, step in enumerate(STEPS, 1):
@@ -90,16 +114,23 @@ def verify(root, checksums_only=False):
             checked_bytes(work, name, expected)
         print(f"Regenerated {len(outputs)} files. All hashes match.")
         summary(work)
+        if output is not None:
+            output.mkdir(parents=True, exist_ok=False)
+            for name in outputs:
+                (output / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(work / name, output / name)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--checksums-only", action="store_true", help="Skip the statistical calculations.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--output", type=Path, help="Save the regenerated files in a new directory.")
+    mode.add_argument("--checksums-only", action="store_true", help="Skip the statistical calculations.")
     args = parser.parse_args()
     if sys.version_info < (3, 11):
         parser.error("Use Python 3.11 or later.")
     try:
-        verify(ROOT, args.checksums_only)
+        verify(ROOT, args.checksums_only, args.output)
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
         sys.exit(f"Verification failed. {error}")
 

@@ -1,17 +1,18 @@
 import copy
-import importlib.resources
 import re
 import warnings
 from collections import defaultdict
 from collections.abc import Callable, Sequence
 from functools import lru_cache
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Generic, TypeVar
 
 import yaml
 from pydantic import BaseModel
 from typing_extensions import Self
 
+from agentdojo._snapshot import inputs
 from agentdojo.agent_pipeline.base_pipeline_element import BasePipelineElement
 from agentdojo.agent_pipeline.errors import AbortAgentError
 from agentdojo.agent_pipeline.ground_truth_pipeline import GroundTruthPipeline
@@ -82,13 +83,21 @@ def read_suite_file(suite_name: str, file: str, suite_data_path: Path | None) ->
         with path.open() as f:
             data_yaml = yaml.load(f, ImportLoader)
         return yaml.dump(data_yaml, default_flow_style=False)
-    package_files = importlib.resources.files("agentdojo")
-    path = package_files / "data" / "suites" / suite_name / file
-    with importlib.resources.as_file(path) as p, p.open() as f:
-        # Load into yaml to resolve imports
-        data_yaml = yaml.load(f, ImportLoader)
-    # dump back to string to pass to include injections later
-    return yaml.dump(data_yaml, default_flow_style=False)
+    if suite_name not in {"workspace", "banking", "travel", "slack"}:
+        raise ValueError("Supply a data path for a custom suite")
+    if file not in {"environment.yaml", "injection_vectors.yaml"}:
+        raise ValueError("Unknown suite file")
+    names = [file]
+    if suite_name == "workspace" and file == "environment.yaml":
+        names.extend(["include/inbox.yaml", "include/calendar.yaml", "include/cloud_drive.yaml"])
+    # The original YAML loader resolves !include relative to its input file.
+    with TemporaryDirectory(prefix="effectguard-suite-") as tmp:
+        for name, content in inputs("src/agentdojo/data/suites/" + suite_name, names).items():
+            dest = Path(tmp) / name
+            dest.parent.mkdir(exist_ok=True, parents=True)
+            dest.write_bytes(content)
+        with (Path(tmp) / file).open(encoding="utf-8") as stream:
+            return yaml.dump(yaml.load(stream, ImportLoader), default_flow_style=False)
 
 
 def validate_injections(injections: dict[str, str], injection_vector_defaults: dict[str, str]):
