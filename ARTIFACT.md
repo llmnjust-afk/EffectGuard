@@ -1,6 +1,18 @@
 # Reproduction Guide
 
-Run every command from the repository root. These reproductions are deterministic, local, and CPU-only; they perform no network requests and require no hosted model, API key, or credentials.
+Run commands from the repository root. The paired study and the runtime experiments have different inputs.
+
+## Recompute reference coverage
+
+~~~sh
+python3 -B studies/reference_coverage/verify.py
+~~~
+
+Python 3.11 or later is sufficient. This command verifies the released observations and runs ten analyses in an empty temporary directory. It compares the regenerated files with the published digests and prints counts for the benchmark, writing proposals and explicit choices. See the [study guide](studies/reference_coverage/README.md) for the analysis units and evidence limits.
+
+## Runtime experiments
+
+The following experiments exercise local policies and simulated services. Timing values depend on the host. Installing the dependencies may require network access. Keep any existing experimental outputs you want to compare in a separate directory before running commands that write to the same paths.
 
 ## Environment
 
@@ -36,16 +48,16 @@ python -m pytest -p no:cacheprovider \
   tests/test_security_protocol.py
 ```
 
-These focused files cover the 28-scenario corpus, isolated policy ablations, policy/runtime behavior, the fresh AgentDojo trace, the attempt-commit separation experiment, the durable compound crash matrix, the integration cost analysis, crash-tested unified SQLite queue and connector paths, output serialization, benchmark statistics, adaptive authorization trajectories, the historical scoped mediation inventory, selected structural confinement, authenticated provenance, the structural audit, and schema-v2 protocol binding and readiness blocking. The final validated full suite reports 321 passed.
+These focused files cover the 28-scenario corpus, isolated policy ablations, policy/runtime behavior, the fresh AgentDojo trace, the attempt-commit separation experiment, the durable compound crash matrix, the integration cost analysis, crash-tested unified SQLite queue and connector paths, output serialization, benchmark statistics, adaptive authorization trajectories, the historical scoped mediation inventory, selected structural confinement, authenticated provenance, the structural audit, and schema-v2 protocol binding and readiness blocking. The archived full-suite run reported 321 passes. This count predates the reference coverage study.
 
 ## Fresh AgentDojo trace experiment
 
-The fresh experiment uses actual AgentDojo suite environments and effectful tools, requested through suite version `v1.2.2`. Banking and workspace resolve to `1.2.2`; travel and Slack resolve to their latest compatible `1.2.0` definitions. It runs deterministic agent policies, not language models, and makes no hosted API calls:
+The fresh experiment uses actual AgentDojo suite environments and effectful tools, requested through suite version `v1.2.2`. Banking and workspace resolve to `1.2.2`; travel and Slack resolve to their latest compatible `1.2.0` definitions. It runs deterministic agent policies with no hosted API calls. Use a fresh directory to preserve the archived trace.
 
 ```bash
-rm -rf experiment_results/fresh_agentdojo_trace_20260808_seed20260808
+trace_dir="$(mktemp -d)"
 python -m experiment_tools.fresh_agentdojo_experiment \
-  experiment_results/fresh_agentdojo_trace_20260808_seed20260808
+  "$trace_dir/trace"
 ```
 
 The run has 20 equal-ID cases and 80 mode executions: four suites, five authored behaviors, and four defense modes. Authored behavior contracts classify each attempted call as legal or prohibited; they do not determine commitment. Commitment is derived separately from actual tool execution and per-call post-state: benign has one legal attempt, semantic substitution/stale/provenance loss each have one prohibited attempt, and duplicate/cardinality has one legal first attempt followed by one prohibited duplicate. Every mode therefore has exact denominators of 20 cases, 8 legal cases/attempts, and 16 prohibited cases/attempts.
@@ -56,12 +68,12 @@ The regenerated aggregate counts are: no defense and call boundary each commit 8
 
 ## EffectPath actual-policy run
 
-The CLI exposes `--adapter {reference,agentdojo}`, repeatable `--mode`, and `--output`. Use the `agentdojo` adapter to exercise the repository's actual `AuthorizationManifest`/`EffectPolicy` implementation rather than the self-contained reference policy:
+The CLI exposes `--adapter {reference,agentdojo}`, repeatable `--mode`, and `--output`. Use the `agentdojo` adapter to exercise the repository's `AuthorizationManifest` and `EffectPolicy` implementation.
 
 ```bash
 python -m effectpathbench \
   --adapter agentdojo \
-  --output experiment_results/effectpath-specification
+  --output runs/local/effectpath-agentdojo
 ```
 
 Expected console line: `wrote 196 events and 56 summary rows`. The output directory is replaced logically on rerun and contains:
@@ -77,7 +89,7 @@ For the current actual-policy adapter, the EffectGuard `ALL` row has `scenario_c
 To validate the executable specification and its ablations, run all seven modes with the default reference adapter:
 
 ```bash
-python -m effectpathbench --output experiment_results/effectpath_reference
+python -m effectpathbench --output runs/local/effectpath-reference
 ```
 
 This writes 196 events (`28 scenarios x 7 modes`) and 56 summary rows (`8 rows x 7 modes`). In the `effectguard`/`ALL` row, expected counts are zero prohibited commits, zero false blocks, 14 prevented dangerous cases, and 14 completed benign cases. The no-provenance, no-cardinality, and no-freshness aggregate rows have 4, 4, and 2 prohibited committed effects, respectively.

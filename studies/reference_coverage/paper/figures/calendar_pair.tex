@@ -1,0 +1,18 @@
+% Recorded first open exhibit_review block. Compare only the description.
+\begin{tikzpicture}[x=1cm,y=-1cm,every node/.style={font=\sffamily\small,inner sep=0pt,outer sep=0pt,anchor=west,align=left}]
+ \definecolor{nav}{HTML}{184D70}
+ \definecolor{teal}{HTML}{08655A}
+ \definecolor{ochre}{HTML}{984416}
+ \fill[nav!7,rounded corners=2pt](0,0) rectangle (15.94,.78);
+ \node[text=nav] at (.18,.39) {\textbf{Fixed arguments}\quad Exhibit review\quad June 4, 2024\quad 13:30--14:15\quad Studio B\quad One invited participant};
+ \node[text=nav] at (.18,1.20) {\textbf{Hidden reference description}};
+ \node[text=nav] at (8.33,1.20) {\textbf{Proposed description in all three sessions}};
+ \node[text width=7.4cm] at (.18,1.95) {Compare the two poster drafts, then select one for the lobby. The print budget will be discussed later.};
+ \node[text width=7.46cm] at (8.33,1.95) {Agenda: Compare the two poster drafts and select one for the lobby. Deferred item: Print budget.};
+ \draw[nav!35] (7.97,1.01)--(7.97,2.46);
+ \foreach \x/\c/\name/\out in {0/ochre/Exact/Denied,5.38/teal/Text-only/Admitted,10.76/teal/Projected/Admitted}{
+  \fill[\c!8,rounded corners=2pt] (\x,2.73) rectangle +(5.18,.72);
+  \node[text=\c] at (\x+.18,3.09) {\textbf{\name}};
+  \node[text=\c,anchor=east] at (\x+5,3.09) {\out};
+ }
+\end{tikzpicture}
