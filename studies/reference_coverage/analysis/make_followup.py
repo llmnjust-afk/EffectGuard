@@ -98,4 +98,7 @@ for i,(key,label) in enumerate([('text_admit_A','Assigned value'),('text_admit_B
             fr'\fill[{color}] (11.29,{y-.138:.3f}) rectangle +({val*3.66/16:.3f},.276);',
             fr'\node[anchor=east,text={color}] at (15.73,{y:.2f}) '+'{'+str(val)+'};']
 art.append(r'\end{tikzpicture}')
-write('plots/alternatives.tex','\n'.join(art))
+legend = '\n'.join(art)
+if '--expanded' in sys.argv:
+    legend = legend.replace('T = Text-only', 'T = Free-text')
+write('plots/alternatives.tex', legend)

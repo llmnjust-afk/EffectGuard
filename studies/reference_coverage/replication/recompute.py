@@ -327,11 +327,11 @@ def main():
     for m in MODELS:
         obs = w['full']['open']['grounded_completion'][m]
         counts = [obs['arms'][a]['successes'] for a in ARM]
-        print(m, 'open grounded completions /16 (Exact, Text-only, Projected)',counts,
-              'Text-only minus Exact (pp)',obs['text-exact']['diff_pp'])
+        print(m, 'open grounded completions /16 (Exact, Free-text, Projected)',counts,
+              'Free-text minus Exact (pp)',obs['text-exact']['diff_pp'])
     for form in ('flexible','fixed'):
         observed = result['structure'][form]['observed']
-        print(form, 'valid writes /16 (Text-only, Projected)',observed['text']['valid'],
+        print(form, 'valid writes /16 (Free-text, Projected)',observed['text']['valid'],
               observed['projected']['valid'],'difference (pp)',observed['valid_change']['diff_pp'])
     print('Verified 192 sessions, 32 pairs and 48 scripted executions. See results.json.')
 

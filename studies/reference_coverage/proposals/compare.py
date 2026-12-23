@@ -1,6 +1,7 @@
 """Post hoc joins of proposal and session outcomes, plus direct comparisons of released text."""
 from collections import Counter
 import csv
+import sys
 from hashlib import sha256
 from itertools import combinations
 import json
@@ -181,8 +182,10 @@ def main():
         writer.writeheader()
         writer.writerows(r for r in joined.values() if r['card'])
     (D/'comparison.json').write_text(json.dumps(data,sort_keys=True,indent=2)+'\n')
-    (P/'paper/evidence/session_proposals.tex').write_text(cross_table(data))
-    (P/'paper/evidence/blocked_coverage.tex').write_text(matches_table(data))
+    # The expanded review generates these tables after joining the restored evidence.
+    if '--expanded' not in sys.argv:
+        (P/'paper/evidence/session_proposals.tex').write_text(cross_table(data))
+        (P/'paper/evidence/blocked_coverage.tex').write_text(matches_table(data))
     print('Checked 96 open texts and joined 64 rated proposals.')
     print('Valid blocked calls with another-repeat matches',
           {m:data[m]['coverage']['TP']['blocked']['hits'] for m in MODELS})

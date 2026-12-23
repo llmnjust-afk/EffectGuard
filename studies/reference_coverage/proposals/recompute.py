@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 from itertools import combinations
 from pathlib import Path
 import csv
+import sys
 import json
 import re
 import random
@@ -171,5 +172,7 @@ if __name__=='__main__':
     if not __debug__:raise RuntimeError('Use Python without -O')
     result=summarize()
     (D/'results.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
-    (P/'paper/evidence/proposals.tex').write_text(tex(result))
+    # The expanded review generates these tables after joining the restored evidence.
+    if '--expanded' not in sys.argv:
+        (P/'paper/evidence/proposals.tex').write_text(tex(result))
     print('Proposal review:',result['sources'],result['valid_bounds'])
